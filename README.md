@@ -19,6 +19,40 @@ Open `http://127.0.0.1:5000`. Student registrations are held for administrator a
 
 [Deploy this repository to Render](https://render.com/deploy?repo=https://github.com/gaytridevisaroop2023-hue/right-solution-school-of-technology) using the included `render.yaml`. Sign in to Render, connect the GitHub repository, and click **Apply**; Render will build the app and provide its public URL when deployment finishes. The free preview uses ephemeral storage, so its SQLite database and uploaded files can reset when the service restarts or redeploys. Use persistent storage before relying on it for real students or payments.
 
+### Free PythonAnywhere option
+
+PythonAnywhere's [Beginner plan](https://www.pythonanywhere.com/pricing/) is listed at $0/month and includes one web app. To host this private repository without sharing a GitHub access token:
+
+1. Download the repository ZIP from GitHub while signed in, then upload it to your PythonAnywhere account and extract it.
+2. In a PythonAnywhere Bash console, create a virtual environment using a Python version also offered in the Web tab, then install the requirements:
+
+   ```bash
+   mkvirtualenv --python=/usr/bin/python3.13 school-env
+   cd ~/right-solution-school-of-technology-main
+   pip install -r requirements.txt
+   ```
+
+3. In **Web**, add a manually configured web app using the same Python version. Set its source directory and virtualenv to the paths shown in your account.
+4. Open the WSGI configuration file linked on the Web tab and replace its contents with the following, changing the project path and setting a private, stable `SECRET_KEY`:
+
+   ```python
+   import os
+   import sys
+
+   project_dir = "/home/YOUR_USERNAME/right-solution-school-of-technology-main"
+   if project_dir not in sys.path:
+       sys.path.insert(0, project_dir)
+
+   os.environ["SECRET_KEY"] = "REPLACE_WITH_A_LONG_RANDOM_SECRET"
+   os.environ["COOKIE_SECURE"] = "true"
+
+   from app import app as application
+   ```
+
+5. In a Bash console, run `cd ~/right-solution-school-of-technology-main && flask --app app create-admin`, then reload the web app from the Web tab. Your public address will be `https://YOUR_USERNAME.pythonanywhere.com`.
+
+The free tier has resource and outbound-network limits. This is suitable for a preview, not production student records or payments; read the current plan limits before using real data.
+
 ## Included workflows
 
 - Ten seeded courses, public course catalog, responsive homepage and student registration/login.
