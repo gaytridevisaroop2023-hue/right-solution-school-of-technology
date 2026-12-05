@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Online Computer Classes | Right Solution School{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow"><span class="eyebrow-dot"></span> Learn from anywhere, grow everywhere</span>
+    <h1>Learn Computer Skills Online <span>From Home</span></h1>
+    <p>Build practical digital skills with supportive teachers, live online classes and lessons you can revisit anytime.</p>
+    <div class="hero-actions"><a class="button" href="#courses">Explore courses <span>↗</span></a><a class="text-link" href="{{ url_for('register') }}">Create your student account <span>→</span></a></div>
+    <div class="hero-proof"><div class="avatar-stack"><span>RS</span><span>IT</span><span>+</span></div><div><strong>Skills for the real world</strong><small>Learn at your pace, with guidance</small></div></div>
+  </div>
+  <div class="hero-art" aria-label="Illustration of online learning">
+    <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+    <div class="float-card float-code"><span class="float-icon">⌘</span><strong>Learn by doing</strong><small>Practical computer skills</small></div>
+    <div class="study-window"><div class="window-top"><i></i><i></i><i></i><span>your-next-skill</span></div><div class="window-body"><div class="screen-sidebar"><b></b><b></b><b></b></div><div class="screen-content"><span class="screen-tag">YOUR CLASSROOM</span><strong>Make your next<br>skill count.</strong><div class="screen-line"></div><span class="screen-play">▶ &nbsp; Watch lesson</span></div></div></div>
+    <div class="float-card float-live"><span class="live-pulse"></span><div><strong>Live learning</strong><small>Teacher-led classes</small></div></div>
+    <span class="sparkle sparkle-a">✳</span><span class="sparkle sparkle-b">✳</span>
+  </div>
+</section>
+<section class="stats-strip"><div><strong>10</strong><span>Career-ready courses</span></div><div><strong>1:1</strong><span>Supportive teaching</span></div><div><strong>100%</strong><span>Learn online, from home</span></div><div><strong>Anytime</strong><span>Revisit recorded lessons</span></div></section>
+<section class="section courses-section" id="courses">
+  <div class="section-heading"><div><span class="eyebrow">Find your starting point</span><h2>Popular computer courses</h2></div><p>Build a strong foundation or take the next step in your tech journey.</p></div>
+  <div class="course-grid">
+    {% for course in courses %}
+    <article class="course-card">
+      <div class="course-art course-art-{{ loop.index }}"><span>{{ ["⌨","W","▦","▤","C++","Py","</>","✳","◉","↗"][loop.index0] }}</span><small>{{ course["category"] }}</small></div>
+      <div class="course-body"><div class="course-meta"><span>{{ course["duration"] }}</span><span>Online</span></div><h3>{{ course["title"] }}</h3><p>{{ course["description"] }}</p><div class="course-bottom"><strong>PKR {{ "{:,}".format(course["fee"]) }}</strong>
+        {% if current_user and current_user["role"] == "student" %}<form action="{{ url_for('enroll', course_id=course['id']) }}" method="post">{{ csrf_field() }}<button class="arrow-button" aria-label="Enroll in {{ course['title'] }}">→</button></form>
+        {% elif not current_user %}<a class="arrow-button" href="{{ url_for('register') }}" aria-label="Register for {{ course['title'] }}">→</a>{% else %}<a class="arrow-button" href="{{ url_for('dashboard') }}" aria-label="View dashboard">→</a>{% endif %}
+      </div></div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+<section class="about-band" id="about">
+  <div class="about-visual"><div class="about-note"><span>✦</span><strong>One skill can<br>open many doors.</strong><small>Start building yours today.</small></div><div class="about-orbit"></div><div class="about-sticker">LEARN<br>WITH<br>CONFIDENCE</div></div>
+  <div class="about-copy"><span class="eyebrow">A school built around you</span><h2>Real skills.<br><span>Real support.</span></h2><p>Right Solution School of Technology makes computer education accessible, practical and personal. Our teachers help you turn new knowledge into skills you can use every day.</p><div class="benefit-list"><div><span>01</span><div><strong>Learn with a teacher</strong><small>Join live classes and get help when you need it.</small></div></div><div><span>02</span><div><strong>Practice as you go</strong><small>Use guided lessons and downloadable materials.</small></div></div><div><span>03</span><div><strong>Study on your schedule</strong><small>Revisit recorded lessons from your dashboard.</small></div></div></div><a class="button" href="{{ url_for('register') }}">Start learning <span>→</span></a></div>
+</section>
+<section class="cta-band"><div><span class="eyebrow eyebrow-light">Your next chapter starts here</span><h2>Ready to learn something new?</h2><p>Choose a course and take your first step with Right Solution School.</p></div><a class="button button-white" href="{{ url_for('register') }}">Register as a student <span>↗</span></a></section>
+{% endblock %}

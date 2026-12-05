@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ "Create student account" if mode == "register" else "Sign in" }} | Right Solution School{% endblock %}
+{% block content %}
+<section class="auth-wrap"><div class="auth-decoration"><span class="eyebrow eyebrow-light">RIGHT SOLUTION SCHOOL</span><h1>{{ "Your learning journey starts here." if mode == "register" else "Welcome back to your classroom." }}</h1><p>Practical digital skills, expert guidance, and learning that fits your life.</p><div class="auth-decoration-mark">RS</div></div>
+  <form class="auth-card" method="post">{{ csrf_field() }}
+    <span class="eyebrow">{{ "JOIN OUR SCHOOL" if mode == "register" else "STUDENT · TEACHER · ADMIN" }}</span>
+    <h2>{{ "Create your account" if mode == "register" else "Sign in to continue" }}</h2>
+    <p class="muted">{{ "Student accounts are reviewed by an administrator before access is enabled." if mode == "register" else "Use the email and password associated with your account." }}</p>
+    {% if mode == "register" %}<label>Full name<input name="name" autocomplete="name" required></label>{% endif %}
+    <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+    <label>Password<input name="password" type="password" minlength="10" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required>{% if mode == "register" %}<small>Use at least 10 characters.</small>{% endif %}</label>
+    <button class="button button-full">{{ "Submit registration" if mode == "register" else "Sign in" }} <span>→</span></button>
+    <p class="auth-switch">{{ "Already have an account?" if mode == "register" else "New to Right Solution School?" }} <a href="{{ url_for('login' if mode == 'register' else 'register') }}">{{ "Sign in" if mode == "register" else "Register here" }}</a></p>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,8 @@
+.assignment-submit,.review-form,.attendance-form{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.assignment-submit input[type=file]{max-width:170px;font-size:9px;color:#8791a2}
+.review-form input,.attendance-form select{min-width:120px;max-width:170px;border:1px solid #e0e5ed;border-radius:5px;padding:7px;font:10px "DM Sans",sans-serif;color:#172b49}
+.attendance-form select{min-width:90px}
+.class-admin-item{align-items:flex-start;flex-wrap:wrap}
+.class-admin-item>div:first-child{min-width:150px}
+.class-admin-item .attendance-form{flex:1}
+@media(max-width:520px){.assignment-submit{flex:0 0 100%;padding-left:42px}.review-form{flex:0 0 100%}.class-admin-item .attendance-form{flex:0 0 100%;padding-left:42px}.review-form input{flex:1}}
