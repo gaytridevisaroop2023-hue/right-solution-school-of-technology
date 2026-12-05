@@ -15,6 +15,10 @@ flask --app app run
 
 Open `http://127.0.0.1:5000`. Student registrations are held for administrator approval. Create the first admin with the interactive CLI command; do not add default credentials to the application.
 
+## Online preview
+
+[Deploy this repository to Render](https://render.com/deploy?repo=https://github.com/gaytridevisaroop2023-hue/right-solution-school-of-technology) using the included `render.yaml`. Sign in to Render, connect the GitHub repository, and click **Apply**; Render will build the app and provide its public URL when deployment finishes. The free preview uses ephemeral storage, so its SQLite database and uploaded files can reset when the service restarts or redeploys. Use persistent storage before relying on it for real students or payments.
+
 ## Included workflows
 
 - Ten seeded courses, public course catalog, responsive homepage and student registration/login.
