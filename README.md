@@ -17,6 +17,8 @@ Open `http://127.0.0.1:5000`. Student registrations are held for administrator a
 
 ## Online preview
 
+[PythonAnywhere app](https://gayatridevi1234.pythonanywhere.com) — deployment URL; availability depends on completing the Web tab configuration and reloading the app.
+
 [Deploy this repository to Render](https://render.com/deploy?repo=https://github.com/gaytridevisaroop2023-hue/right-solution-school-of-technology) using the included `render.yaml`. Sign in to Render, connect the GitHub repository, and click **Apply**; Render will build the app and provide its public URL when deployment finishes. The free preview uses ephemeral storage, so its SQLite database and uploaded files can reset when the service restarts or redeploys. Use persistent storage before relying on it for real students or payments.
 
 ### Free PythonAnywhere option
