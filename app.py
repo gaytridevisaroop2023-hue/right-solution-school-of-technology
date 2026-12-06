@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
+from urllib.parse import quote
 
 import click
 from flask import (
@@ -40,6 +41,9 @@ def compute_asset_version():
 
 
 ASSET_VERSION = compute_asset_version()
+WHATSAPP_NUMBER = "+923313886544"
+WHATSAPP_MESSAGE = "Hello Right Solution School, I want to know more about your computer courses."
+WHATSAPP_URL = f"https://wa.me/{WHATSAPP_NUMBER.lstrip('+')}?text={quote(WHATSAPP_MESSAGE)}"
 
 COURSES = [
     ("Basic Computer Skills", "Build confidence using computers, files, email and everyday productivity tools.", "6 weeks", 5000, "Digital skills"),
@@ -443,6 +447,8 @@ def inject_user():
     return {
         "current_user": current_user(),
         "asset_v": ASSET_VERSION,
+        "whatsapp_number": WHATSAPP_NUMBER,
+        "whatsapp_url": WHATSAPP_URL,
         "csrf_field": lambda: Markup(f'<input type="hidden" name="csrf_token" value="{token}">'),
     }
 

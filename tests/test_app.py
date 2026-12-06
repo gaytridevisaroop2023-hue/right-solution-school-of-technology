@@ -361,6 +361,15 @@ class SchoolAppTests(unittest.TestCase):
         self.assertIn(b"style.css?v=", home_resp.data)
         self.assertIn(b"app.js?v=", home_resp.data)
 
+    def test_whatsapp_links_use_official_number_and_prefilled_message(self):
+        expected_url = b"https://wa.me/923313886544?text=Hello%20Right%20Solution%20School%2C%20I%20want%20to%20know%20more%20about%20your%20computer%20courses."
+        for path in ("/", f"/courses/{self.course_id}"):
+            resp = self.client.get(path)
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn(expected_url, resp.data)
+            self.assertIn(b"+923313886544", resp.data)
+            self.assertNotIn(b"923000000000", resp.data)
+
 
 if __name__ == "__main__":
     unittest.main()
