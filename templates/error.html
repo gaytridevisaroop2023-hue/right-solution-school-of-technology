@@ -1,3 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ code }} | Right Solution School{% endblock %}
-{% block content %}<section class="error-page"><span class="eyebrow">{{ code }} · CLASSROOM DOOR CLOSED</span><h1>{{ message }}</h1><a class="button" href="{{ url_for('home') }}">Back to home <span>→</span></a></section>{% endblock %}
+{% block content %}
+<section class="error-page">
+  <span class="eyebrow">{{ code }} · Classroom Door Closed</span>
+  <h1>{{ message }}</h1>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <a class="button" href="{{ url_for('home') }}">Back to Home →</a>
+    {% if current_user %}
+      <a class="button button-outline" href="{{ url_for('dashboard') }}">Go to Dashboard</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

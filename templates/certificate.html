@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Certificate · {{ cert["course_title"] }} | Right Solution School{% endblock %}
+{% block content %}
+
+<section class="dashboard-wrap">
+  <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;">
+    <a class="button button-small button-outline" href="{{ url_for('dashboard') }}">← Back to Dashboard</a>
+    <button class="button button-small" type="button" onclick="window.print()">Print / Save Certificate as PDF</button>
+  </div>
+
+  <article class="certificate-sheet">
+    <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:10px;">
+      <img src="{{ url_for('static', filename='right-solution-logo.png') }}" alt="Right Solution School logo" style="width:54px;height:54px;object-fit:contain;">
+      <div style="text-align:left;">
+        <strong style="display:block;font-family:'Poppins',sans-serif;font-size:18px;color:var(--navy);">Right Solution School of Technology</strong>
+        <small style="color:var(--blue);font-weight:600;">Online Computer Learning Management System</small>
+      </div>
+    </div>
+
+    <span class="eyebrow" style="margin-top:10px;">Verified Academic Achievement</span>
+    <h1>CERTIFICATE OF COMPLETION</h1>
+    <p style="color:var(--muted);margin:8px 0;">This proudly certifies that</p>
+
+    <div class="certificate-student">{{ cert["student_name"] }}</div>
+
+    <p style="color:var(--muted);margin:10px 0 6px;">has successfully completed all requirements for the online course</p>
+    <div class="certificate-course">{{ cert["course_title"] }}</div>
+    <p style="color:var(--muted);font-size:14px;margin:0;">Category: {{ cert["category"] }} · Duration: {{ cert["duration"] }}</p>
+
+    <div class="certificate-meta">
+      <div>
+        <strong>Issued On</strong><br>
+        <span>{{ cert["issued_at"]|format_dt }}</span>
+      </div>
+      <div>
+        <strong>Instructor(s)</strong><br>
+        <span>{% if teachers %}{{ teachers|map(attribute='name')|join(', ') }}{% else %}Right Solution Faculty{% endif %}</span>
+      </div>
+      <div>
+        <strong>Verification ID</strong><br>
+        <span style="font-family:monospace;font-weight:700;color:var(--navy);">{{ cert["certificate_code"] }}</span>
+      </div>
+    </div>
+  </article>
+</section>
+
+{% endblock %}

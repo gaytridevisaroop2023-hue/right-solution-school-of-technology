@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}{{ course["title"] }} | Right Solution School{% endblock %}
+{% block content %}
+
+<section class="course-hero">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="{{ url_for('home') }}">Home</a>
+      <span>/</span>
+      <a href="{{ url_for('home') }}#courses">Courses</a>
+      <span>/</span>
+      <span>{{ course["title"] }}</span>
+    </div>
+
+    <div class="course-hero-grid">
+      <div>
+        <span class="eyebrow eyebrow-light">{{ course["category"] }}</span>
+        <h1>{{ course["title"] }}</h1>
+        <p class="course-hero-desc">{{ course["overview"] or course["description"] }}</p>
+        <div class="course-hero-meta">
+          <span>Duration: {{ course["duration"] }}</span>
+          <span>Level: {{ course["level"] }}</span>
+          <span>{{ course["schedule_info"] }}</span>
+          <span>Mode: 100% Online</span>
+        </div>
+      </div>
+
+      <aside class="course-enroll-card">
+        <small class="muted" style="display:block;margin-bottom:4px;">Course Tuition Fee</small>
+        <div class="course-price-tag">PKR {{ "{:,}".format(course["fee"]) }}</div>
+        <ul class="course-enroll-list">
+          <li>✓ Live interactive classes ({{ live_count }} scheduled)</li>
+          <li>✓ Recorded video lectures ({{ stats["lectures"] or 0 }} uploaded)</li>
+          <li>✓ Downloadable PDF notes ({{ stats["notes"] or 0 }} resources)</li>
+          <li>✓ Practical assignments ({{ stats["assignments"] or 0 }} tasks)</li>
+          <li>✓ Verified completion certificate</li>
+        </ul>
+
+        {% if current_user and current_user["role"] == "student" %}
+          {% if enrollment and enrollment["status"] == "active" %}
+            <a class="button button-full" href="{{ url_for('classroom', course_id=course['id']) }}">Open Classroom →</a>
+          {% elif enrollment %}
+            <a class="button button-full button-navy" href="{{ url_for('dashboard') }}">Payment Pending · Go to Dashboard →</a>
+          {% else %}
+            <form action="{{ url_for('enroll', course_id=course['id']) }}" method="post">
+              {{ csrf_field() }}
+              <button class="button button-full" type="submit">Enroll in This Course →</button>
+            </form>
+          {% endif %}
+        {% elif current_user %}
+          <a class="button button-full" href="{{ url_for('dashboard') }}">Manage in Dashboard →</a>
+        {% else %}
+          <a class="button button-full" href="{{ url_for('register') }}">Enroll Now (Create Account) →</a>
+          <p class="auth-switch">Already registered? <a href="{{ url_for('login', next=url_for('course_detail', course_id=course['id'])) }}">Student Login</a></p>
+        {% endif %}
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="container course-detail-body">
+  <div>
+    <div class="detail-card">
+      <h2>Course Description &amp; Overview</h2>
+      <p style="margin:0 0 12px;color:var(--ink);">{{ course["description"] }}</p>
+      {% if course["overview"] %}
+        <p style="margin:0;color:var(--muted);">{{ course["overview"] }}</p>
+      {% endif %}
+    </div>
+
+    <div class="detail-card">
+      <h2>What You Will Learn (Learning Outcomes)</h2>
+      {% set outcomes = course["outcomes_json"]|from_json %}
+      {% if outcomes %}
+        <ul class="outcomes-grid">
+          {% for outcome in outcomes %}
+            <li><span>{{ outcome }}</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted" style="margin:0;">Practical, guided hands-on mastery tailored for real-world proficiency.</p>
+      {% endif %}
+    </div>
+
+    <div class="detail-card">
+      <h2>Complete Course Syllabus</h2>
+      {% set syllabus = course["syllabus_json"]|from_json %}
+      {% if syllabus %}
+        <div class="syllabus-list">
+          {% for mod in syllabus %}
+            <details class="syllabus-module" {% if loop.first %}open{% endif %}>
+              <summary>{{ mod["module"] }}</summary>
+              <ul>
+                {% for topic in mod["topics"] %}
+                  <li>{{ topic }}</li>
+                {% endfor %}
+              </ul>
+            </details>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted" style="margin:0;">Weekly lessons and structured practice modules guided by your assigned instructor.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <aside>
+    <div class="detail-card">
+      <h2>Course Instructor</h2>
+      {% if teachers %}
+        <div style="display:grid;gap:16px;">
+          {% for teacher in teachers %}
+            <div style="padding-bottom:14px;border-bottom:1px solid var(--line);">
+              <div class="teacher-top" style="margin-bottom:10px;">
+                <div class="teacher-avatar">{{ teacher["name"][0]|upper }}</div>
+                <div>
+                  <h3 style="margin:0;font-size:16px;">{{ teacher["name"] }}</h3>
+                  <small>{{ teacher["qualification"] or "Course Instructor" }}</small>
+                </div>
+              </div>
+              <p style="margin:0;font-size:13px;color:var(--muted);">{{ teacher["bio"] or "Guides students through live classes, practical exercises, and assignment reviews." }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="teacher-top" style="margin-bottom:10px;">
+          <div class="teacher-avatar">RS</div>
+          <div>
+            <h3 style="margin:0;font-size:16px;">Right Solution Faculty</h3>
+            <small>Certified Technology Instructor</small>
+          </div>
+        </div>
+        <p style="margin:0;font-size:13px;color:var(--muted);">Taught by experienced instructors from Right Solution School of Technology with live support and personalized assignment reviews.</p>
+      {% endif %}
+    </div>
+
+    <div class="detail-card">
+      <h2>Payment Methods Accepted</h2>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 12px;">After clicking Enroll, submit your payment receipt inside the Student Dashboard using:</p>
+      <ul class="course-enroll-list" style="margin:0;">
+        <li>• Easypaisa</li>
+        <li>• JazzCash</li>
+        <li>• Bank Transfer</li>
+      </ul>
+      <a class="text-link" style="margin-top:14px;" href="https://wa.me/923000000000" target="_blank" rel="noopener noreferrer">Need admission help? WhatsApp us →</a>
+    </div>
+
+    {% if related_courses %}
+      <div class="detail-card">
+        <h2>Explore More Courses</h2>
+        <div style="display:grid;gap:12px;">
+          {% for rel in related_courses %}
+            <a href="{{ url_for('course_detail', course_id=rel['id']) }}" style="display:block;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);">
+              <strong style="display:block;font-size:14px;color:var(--navy);">{{ rel["title"] }}</strong>
+              <small style="color:var(--muted);font-size:12px;">{{ rel["duration"] }} · PKR {{ "{:,}".format(rel["fee"]) }}</small>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </aside>
+</section>
+
+{% endblock %}

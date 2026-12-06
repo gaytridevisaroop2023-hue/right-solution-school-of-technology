@@ -1,39 +1,1029 @@
 {% extends "base.html" %}
 {% block title %}{{ view|title }} Dashboard | Right Solution School{% endblock %}
 {% block content %}
-<section class="dashboard-wrap">
-  <div class="dashboard-heading"><div><span class="eyebrow">{{ view|upper }} PORTAL</span><h1>Hello, {{ current_user["name"].split()[0] }} <span>✦</span></h1><p>{{ {"student":"Your classes, course materials and progress in one place.","teacher":"Manage your courses and support your learners.","admin":"Manage the school, accounts and course access."}[view] }}</p></div><div class="profile-chip"><span>{{ current_user["name"][0]|upper }}</span><div><strong>{{ current_user["name"] }}</strong><small>{{ current_user["role"]|title }}</small></div></div></div>
+
+<section class="dashboard-wrap" data-tab-group>
+  <div class="dashboard-heading">
+    <div>
+      <span class="eyebrow eyebrow-light">{{ view|upper }} LMS PORTAL</span>
+      <h1>Hello, {{ current_user["name"].split()[0] }}</h1>
+      <p>{{ {
+        "student": "Access your approved courses, recorded lectures, live classes, PDF notes, assignments, payments, and certificates.",
+        "teacher": "Upload video lectures & PDF materials, schedule live classes, review assignments, and track your enrolled students.",
+        "admin": "Approve accounts, verify student fee receipts, manage course fees, assign teachers, and oversee the school."
+      }[view] }}</p>
+    </div>
+    <div class="profile-chip">
+      <span>{{ current_user["name"][0]|upper }}</span>
+      <div>
+        <strong>{{ current_user["name"] }}</strong>
+        <small>{{ current_user["role"]|title }} · {{ current_user["email"] }}</small>
+      </div>
+    </div>
+  </div>
+
   {% if view == "student" %}
-  <div class="dashboard-grid">
-    <section class="panel panel-wide"><div class="panel-heading"><div><span class="eyebrow">YOUR LEARNING</span><h2>My enrolled courses</h2></div><a href="{{ url_for('home') }}#courses" class="text-link">Explore courses →</a></div>
-      {% if enrolled %}<div class="enrolled-list">{% for course in enrolled %}<article class="enrolled-item"><div class="mini-course-icon">{{ loop.index }}</div><div class="enrolled-info"><h3>{{ course["title"] }}</h3><small>{{ course["duration"] }} · PKR {{ "{:,}".format(course["fee"]) }}</small></div><span class="status status-{{ course['enrollment_status'] }}">{{ "Active" if course["enrollment_status"] == "active" else "Payment pending" }}</span>{% if course["enrollment_status"] != "active" %}<form class="payment-form" action="{{ url_for('submit_payment', enrollment_id=course['enrollment_id']) }}" method="post" enctype="multipart/form-data">{{ csrf_field() }}<select name="method" required><option value="">Payment method</option><option>Easypaisa</option><option>JazzCash</option><option>Bank Transfer</option></select><input name="reference" placeholder="Transaction reference" required><input type="file" name="receipt" accept=".jpg,.jpeg,.png,.pdf" required><button class="button button-small">Submit for review</button></form>{% endif %}</article>{% endfor %}</div>{% else %}<p class="empty-state">You haven't enrolled in a course yet. Browse the catalog and find your starting point.</p>{% endif %}
-    </section>
-    <section class="panel"><div class="panel-heading"><div><span class="eyebrow">UP NEXT</span><h2>Live classes</h2></div></div>
-      {% if classes %}<div class="simple-list">{% for live in classes %}<div class="simple-item"><div class="date-tile"><strong>{{ live["starts_at"][:10].split("-")[2] }}</strong><small>{{ live["starts_at"][:10].split("-")[1] }}</small></div><div><strong>{{ live["title"] }}</strong><small>{{ live["course_title"] }} · {{ live["starts_at"] }}</small></div><a class="button button-small" href="{{ url_for('join_class', class_id=live['id']) }}">Join</a></div>{% endfor %}</div>{% else %}<p class="empty-state">Upcoming sessions for your active courses will show here.</p>{% endif %}
-    </section>
-    <section class="panel panel-wide"><div class="panel-heading"><div><span class="eyebrow">YOUR CLASSROOM</span><h2>Recorded lessons & materials</h2></div></div>
-      {% if materials %}<div class="material-list">{% for material in materials %}<div class="material-item"><span class="material-icon">{{ {"lecture":"▶","notes":"↓","assignment":"✎"}[material["kind"]] }}</span><div><strong>{{ material["title"] }}</strong><small>{{ material["course_title"] }} · {{ material["kind"]|title }}</small>{% if material["kind"] == "assignment" and material["feedback"] %}<small>Teacher feedback: {{ material["feedback"] }}</small>{% endif %}</div>{% if material["kind"] == "assignment" %}<form class="assignment-submit" action="{{ url_for('submit_assignment', material_id=material['id']) }}" method="post" enctype="multipart/form-data">{{ csrf_field() }}<input type="file" name="file" required><button class="quiet-button">{{ "Resubmit work" if material["submission_status"] else "Submit work" }}</button></form>{% elif material["completed_at"] %}<span class="status status-active">Completed</span>{% else %}<form action="{{ url_for('complete_material', material_id=material['id']) }}" method="post">{{ csrf_field() }}<button class="quiet-button">Mark complete</button></form>{% endif %}<a class="text-link" href="{{ url_for('download_material', material_id=material['id']) }}">{{ "View assignment" if material["kind"] == "assignment" else ("Watch" if material["kind"] == "lecture" else "Download") }} →</a></div>{% endfor %}</div>{% else %}<p class="empty-state">Learning materials appear here when your teacher uploads them.</p>{% endif %}
-    </section>
-    <section class="panel"><div class="panel-heading"><div><span class="eyebrow">PAYMENTS</span><h2>Fee history</h2></div></div>
-      {% if payments %}<div class="simple-list">{% for payment in payments %}<div class="simple-item"><div><strong>{{ payment["course_title"] }}</strong><small>{{ payment["method"] }} · {{ payment["created_at"] }}</small></div><span class="status status-{{ 'active' if payment['status'] == 'verified' else 'pending' }}">{{ payment["status"]|title }}</span></div>{% endfor %}</div>{% else %}<p class="empty-state">Your payment submissions will be listed here.</p>{% endif %}
-    </section>
-    <section class="panel"><div class="panel-heading"><div><span class="eyebrow">ATTENDANCE</span><h2>Recent sessions</h2></div></div>{% if attendance %}<div class="simple-list">{% for item in attendance %}<div class="simple-item"><div><strong>{{ item["title"] }}</strong><small>{{ item["course_title"] }} · {{ item["starts_at"] }}</small></div><span class="status status-{{ 'active' if item['present'] else 'pending' }}">{{ "Present" if item["present"] else "Absent" }}</span></div>{% endfor %}</div>{% else %}<p class="empty-state">Class attendance will appear here after it is marked.</p>{% endif %}</section>
-    <section class="panel"><div class="panel-heading"><div><span class="eyebrow">UPDATES</span><h2>Notifications</h2></div></div>{% if notifications %}<div class="simple-list">{% for note in notifications %}<div class="simple-item"><div><strong>{{ note["message"] }}</strong><small>{{ note["created_at"] }}</small></div></div>{% endfor %}</div>{% else %}<p class="empty-state">Important course and payment updates will appear here.</p>{% endif %}</section>
-  </div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><small>Active Courses</small><strong>{{ stats["active_courses"] }}</strong></div>
+      <div class="kpi-card"><small>Overall Progress</small><strong>{{ stats["overall_progress"] }}%</strong></div>
+      <div class="kpi-card"><small>Completed Lessons</small><strong>{{ stats["completed_materials"] }} / {{ stats["total_materials"] }}</strong></div>
+      <div class="kpi-card"><small>Certificates Earned</small><strong>{{ stats["certificates"] }}</strong></div>
+    </div>
+
+    <div class="dash-tabs" role="tablist" aria-label="Student dashboard sections">
+      <button type="button" class="dash-tab is-active" data-tab-target="all">All Overview</button>
+      <button type="button" class="dash-tab" data-tab-target="courses">My Courses</button>
+      <button type="button" class="dash-tab" data-tab-target="lectures">Video Lectures</button>
+      <button type="button" class="dash-tab" data-tab-target="live">Live Classes</button>
+      <button type="button" class="dash-tab" data-tab-target="notes">PDF Notes</button>
+      <button type="button" class="dash-tab" data-tab-target="assignments">Assignments</button>
+      <button type="button" class="dash-tab" data-tab-target="payments">Payments</button>
+      <button type="button" class="dash-tab" data-tab-target="certificates">Certificates</button>
+      <button type="button" class="dash-tab" data-tab-target="profile">My Profile</button>
+    </div>
+
+    {% set lectures = materials|selectattr('kind', 'equalto', 'lecture')|list %}
+    {% set notes = materials|selectattr('kind', 'equalto', 'notes')|list %}
+    {% set assignments = materials|selectattr('kind', 'equalto', 'assignment')|list %}
+
+    <div class="dashboard-grid">
+      <section class="panel panel-full" data-tab-panel="courses">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Your Learning</span>
+            <h2>My Enrolled Courses &amp; Progress</h2>
+          </div>
+          <a href="{{ url_for('home') }}#courses" class="text-link">Browse Full Catalog →</a>
+        </div>
+
+        {% if enrolled %}
+          <div class="enrolled-list">
+            {% for course in enrolled %}
+              <article class="enrolled-item">
+                <div class="enrolled-top">
+                  <div class="enrolled-title-group">
+                    <div class="mini-course-icon">{{ loop.index }}</div>
+                    <div class="enrolled-info">
+                      <h3>{{ course["title"] }}</h3>
+                      <small>{{ course["duration"] }} · PKR {{ "{:,}".format(course["fee"]) }} · Instructor: {{ course["teacher_names"] or "Right Solution Faculty" }}</small>
+                    </div>
+                  </div>
+                  <div class="enrolled-actions">
+                    <span class="status status-{{ course['enrollment_status'] }}">
+                      {{ "Approved & Active" if course["enrollment_status"] == "active" else "Payment Pending" }}
+                    </span>
+                    {% if course["enrollment_status"] == "active" %}
+                      <a class="button button-small" href="{{ url_for('classroom', course_id=course['id']) }}">Open Classroom →</a>
+                    {% endif %}
+                    <a class="button button-small button-outline" href="{{ url_for('course_detail', course_id=course['id']) }}">Syllabus</a>
+                  </div>
+                </div>
+
+                {% if course["enrollment_status"] == "active" %}
+                  <div>
+                    <div class="lms-progress-head">
+                      <span>Course Progress ({{ course["completed_materials"] }} / {{ course["total_materials"] }} completed)</span>
+                      <span>{{ course["progress_pct"] }}%</span>
+                    </div>
+                    <div class="progress-track"><div class="progress-fill" style="width: {{ course['progress_pct'] }}%;"></div></div>
+                  </div>
+                {% else %}
+                  <p style="margin:0;font-size:13px;color:var(--amber-ink);">Course access is locked until your payment receipt is verified by an administrator. Submit your payment below:</p>
+                  <form class="payment-form" action="{{ url_for('submit_payment', enrollment_id=course['enrollment_id']) }}" method="post" enctype="multipart/form-data">
+                    {{ csrf_field() }}
+                    <select name="method" required>
+                      <option value="">Select payment method</option>
+                      <option>Easypaisa</option>
+                      <option>JazzCash</option>
+                      <option>Bank Transfer</option>
+                    </select>
+                    <input name="reference" placeholder="Transaction ID / Reference" required>
+                    <input type="file" name="receipt" accept=".jpg,.jpeg,.png,.pdf" required>
+                    <button class="button button-small" type="submit">Submit for Verification</button>
+                  </form>
+                {% endif %}
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">You have not enrolled in any course yet. Explore the available courses below to get started.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel" data-tab-panel="live">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Live Classes</span>
+            <h2>Scheduled Live Sessions</h2>
+          </div>
+        </div>
+        {% if classes %}
+          <div class="simple-list">
+            {% for live in classes %}
+              <div class="simple-item">
+                <div class="date-tile">
+                  <strong>{{ live["starts_at"][8:10] if live["starts_at"]|length >= 10 else "--" }}</strong>
+                  <small>{{ live["starts_at"][5:7] if live["starts_at"]|length >= 7 else "--" }}</small>
+                </div>
+                <div class="simple-item-body">
+                  <strong>{{ live["title"] }}</strong>
+                  <small>{{ live["course_title"] }} · {{ live["starts_at"]|format_dt }}</small>
+                  {% if live["description"] %}<small>{{ live["description"] }}</small>{% endif %}
+                </div>
+                <a class="button button-small" href="{{ url_for('join_class', class_id=live['id']) }}" target="_blank" rel="noopener noreferrer">Join Class</a>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">Upcoming live classes for your approved courses will appear here.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel" data-tab-panel="courses">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Attendance &amp; Updates</span>
+            <h2>Notifications &amp; Attendance</h2>
+          </div>
+        </div>
+        {% if notifications %}
+          <div class="simple-list" style="margin-bottom:14px;">
+            {% for note in notifications[:5] %}
+              <div class="simple-item">
+                <div class="simple-item-body">
+                  <strong>{{ note["message"] }}</strong>
+                  <small>{{ note["created_at"]|format_dt }}</small>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        {% if attendance %}
+          <div class="simple-list">
+            {% for item in attendance %}
+              <div class="simple-item">
+                <div class="simple-item-body">
+                  <strong>{{ item["title"] }}</strong>
+                  <small>{{ item["course_title"] }} · {{ item["starts_at"]|format_dt }}</small>
+                </div>
+                <span class="status status-{{ 'active' if item['present'] else 'pending' }}">{{ "Present" if item["present"] else "Absent" }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% elif not notifications %}
+          <p class="empty-state">Attendance logs and course updates will appear here.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel panel-full" data-tab-panel="lectures">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Recorded Lessons</span>
+            <h2>Recorded Video Lectures ({{ lectures|length }})</h2>
+          </div>
+        </div>
+        {% if lectures %}
+          <div class="simple-list">
+            {% for lec in lectures %}
+              <div class="enrolled-item">
+                <div class="enrolled-top">
+                  <div class="enrolled-title-group">
+                    <span class="material-icon">▶</span>
+                    <div class="simple-item-body">
+                      <strong>{{ lec["title"] }}</strong>
+                      <small>{{ lec["course_title"] }} · {{ lec["created_at"]|format_dt }}</small>
+                      {% if lec["description"] %}<small>{{ lec["description"] }}</small>{% endif %}
+                    </div>
+                  </div>
+                  <div class="enrolled-actions">
+                    {% if lec["completed_at"] %}
+                      <span class="status status-active">Completed</span>
+                    {% else %}
+                      <form action="{{ url_for('complete_material', material_id=lec['id']) }}" method="post">
+                        {{ csrf_field() }}
+                        <button class="quiet-button" type="submit">Mark Complete</button>
+                      </form>
+                    {% endif %}
+                    {% if lec["video_url"] %}
+                      <a class="button button-small" href="{{ lec['video_url'] }}" target="_blank" rel="noopener noreferrer">Watch Video →</a>
+                    {% elif lec["filename"] %}
+                      <a class="text-link" href="{{ url_for('download_material', material_id=lec['id']) }}">Open Video →</a>
+                    {% endif %}
+                  </div>
+                </div>
+                {% if lec["filename"] %}
+                  <div class="video-box">
+                    <video controls preload="metadata" src="{{ url_for('download_material', material_id=lec['id']) }}"></video>
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">Recorded video lectures for your approved courses will appear here once uploaded by your teacher.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel" data-tab-panel="notes">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Study Materials</span>
+            <h2>PDF Notes &amp; Resources ({{ notes|length }})</h2>
+          </div>
+        </div>
+        {% if notes %}
+          <div class="simple-list">
+            {% for note in notes %}
+              <div class="simple-item">
+                <span class="material-icon">↓</span>
+                <div class="simple-item-body">
+                  <strong>{{ note["title"] }}</strong>
+                  <small>{{ note["course_title"] }} · {{ note["created_at"]|format_dt }}</small>
+                  {% if note["description"] %}<small>{{ note["description"] }}</small>{% endif %}
+                </div>
+                <div class="enrolled-actions">
+                  {% if note["completed_at"] %}
+                    <span class="status status-active">Completed</span>
+                  {% else %}
+                    <form action="{{ url_for('complete_material', material_id=note['id']) }}" method="post">
+                      {{ csrf_field() }}
+                      <button class="quiet-button" type="submit">Mark Complete</button>
+                    </form>
+                  {% endif %}
+                  <a class="button button-small button-outline" href="{{ url_for('download_material', material_id=note['id']) }}">Download PDF</a>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">PDF notes and practice guides will appear here for your approved courses.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel" data-tab-panel="assignments">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Coursework</span>
+            <h2>Assignments &amp; Submissions ({{ assignments|length }})</h2>
+          </div>
+        </div>
+        {% if assignments %}
+          <div class="simple-list">
+            {% for a in assignments %}
+              <div class="simple-item">
+                <span class="material-icon">✎</span>
+                <div class="simple-item-body">
+                  <strong>{{ a["title"] }}</strong>
+                  <small>{{ a["course_title"] }}{% if a["due_date"] %} · Due: {{ a["due_date"]|format_dt }}{% endif %}</small>
+                  {% if a["description"] %}<small>{{ a["description"] }}</small>{% endif %}
+                  {% if a["submission_status"] %}<small>Submission: {{ a["submission_status"]|title }}</small>{% endif %}
+                  {% if a["feedback"] %}<small style="color:var(--navy);font-weight:600;">Teacher Feedback: {{ a["feedback"] }}</small>{% endif %}
+                </div>
+                <div class="enrolled-actions">
+                  {% if a["filename"] %}
+                    <a class="text-link" href="{{ url_for('download_material', material_id=a['id']) }}">Brief →</a>
+                  {% endif %}
+                  {% if a["submission_id"] %}
+                    <a class="text-link" href="{{ url_for('download_submission', submission_id=a['submission_id']) }}">My File →</a>
+                  {% endif %}
+                  <form class="assignment-submit" action="{{ url_for('submit_assignment', material_id=a['id']) }}" method="post" enctype="multipart/form-data">
+                    {{ csrf_field() }}
+                    <input type="file" name="file" required>
+                    <button class="button button-small" type="submit">{{ "Resubmit" if a["submission_status"] else "Submit" }}</button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">Assignments from your teachers will appear here.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel" data-tab-panel="payments">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Fee Ledger</span>
+            <h2>Payment Status &amp; History</h2>
+          </div>
+        </div>
+        {% if payments %}
+          <div class="simple-list">
+            {% for payment in payments %}
+              <div class="simple-item">
+                <div class="simple-item-body">
+                  <strong>{{ payment["course_title"] }} — PKR {{ "{:,}".format(payment["amount"]) }}</strong>
+                  <small>{{ payment["method"] }} · Ref: {{ payment["reference"] }} · {{ payment["created_at"]|format_dt }}</small>
+                </div>
+                <span class="status status-{{ 'active' if payment['status'] == 'verified' else ('rejected' if payment['status'] == 'rejected' else 'pending') }}">
+                  {{ payment["status"]|title }}
+                </span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">Your submitted tuition payment receipts and verification statuses will appear here.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel" data-tab-panel="certificates">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Achievements</span>
+            <h2>My Certificates</h2>
+          </div>
+        </div>
+        {% if certificates %}
+          <div class="cert-grid" style="margin-bottom:16px;">
+            {% for cert in certificates %}
+              <div class="cert-card">
+                <div>
+                  <span class="status status-active">{{ cert["certificate_code"] }}</span>
+                  <h3 style="margin:10px 0 4px;font-size:16px;color:var(--navy);">{{ cert["course_title"] }}</h3>
+                  <small style="color:var(--muted);">Issued {{ cert["issued_at"]|format_dt }}</small>
+                </div>
+                <a class="button button-small" href="{{ url_for('view_certificate', cert_id=cert['id']) }}">View / Print Certificate →</a>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% set active_without_cert = [] %}
+        {% for course in enrolled %}
+          {% if course["enrollment_status"] == "active" and not course["certificate_id"] %}
+            <div class="simple-item" style="margin-top:8px;">
+              <div class="simple-item-body">
+                <strong>{{ course["title"] }}</strong>
+                <small>{{ course["progress_pct"] }}% completed ({{ course["completed_materials"] }}/{{ course["total_materials"] }} materials)</small>
+              </div>
+              {% if course["total_materials"] > 0 and course["progress_pct"] >= 100 %}
+                <form action="{{ url_for('claim_certificate', course_id=course['id']) }}" method="post">
+                  {{ csrf_field() }}
+                  <button class="button button-small" type="submit">Claim Certificate</button>
+                </form>
+              {% else %}
+                <span class="status">In Progress</span>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+        {% if not certificates and not enrolled %}
+          <p class="empty-state">Complete all materials in an approved course to earn your verified certificate.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel panel-full" id="profile" data-tab-panel="profile">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Account Settings</span>
+            <h2>Update My Profile &amp; Password</h2>
+          </div>
+        </div>
+        <form class="inline-form" action="{{ url_for('update_profile') }}" method="post">
+          {{ csrf_field() }}
+          <div class="form-grid">
+            <label>Full Name
+              <input name="name" value="{{ current_user['name'] }}" required>
+            </label>
+            <label>Phone / WhatsApp
+              <input name="phone" value="{{ current_user['phone'] }}" placeholder="e.g. 0300-1234567">
+            </label>
+            <label>City
+              <input name="city" value="{{ current_user['city'] }}" placeholder="e.g. Karachi, Lahore, Islamabad">
+            </label>
+            <label>Email Address (Read-only)
+              <input value="{{ current_user['email'] }}" disabled>
+            </label>
+            <label class="form-grid-full">Short Bio / Learning Goals
+              <textarea name="bio" rows="2" placeholder="Tell your teachers what skills you want to build...">{{ current_user['bio'] }}</textarea>
+            </label>
+            <label>Current Password (only if changing password)
+              <input type="password" name="current_password" autocomplete="current-password">
+            </label>
+            <label>New Password (min 10 characters)
+              <input type="password" name="new_password" minlength="10" autocomplete="new-password">
+            </label>
+          </div>
+          <div><button class="button button-small" type="submit">Save Profile Changes</button></div>
+        </form>
+      </section>
+
+      <section class="panel panel-full" data-tab-panel="courses">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Catalog</span>
+            <h2>Enroll in Another Course</h2>
+          </div>
+        </div>
+        <div class="simple-list">
+          {% for course in courses %}
+            <div class="simple-item">
+              <div class="simple-item-body">
+                <strong>{{ course["title"] }}</strong>
+                <small>{{ course["category"] }} · {{ course["duration"] }} · PKR {{ "{:,}".format(course["fee"]) }}</small>
+              </div>
+              <div class="enrolled-actions">
+                <a class="button button-small button-outline" href="{{ url_for('course_detail', course_id=course['id']) }}">Details</a>
+                <form action="{{ url_for('enroll', course_id=course['id']) }}" method="post">
+                  {{ csrf_field() }}
+                  <button class="button button-small" type="submit">Enroll</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
   {% elif view == "teacher" %}
-  <div class="dashboard-grid">
-    <section class="panel panel-wide"><div class="panel-heading"><div><span class="eyebrow">TEACHING</span><h2>Assigned courses</h2></div></div>{% if courses %}<div class="course-pills">{% for course in courses %}<span>{{ course["title"] }}</span>{% endfor %}</div><form class="inline-form form-divider" action="{{ url_for('schedule_class') }}" method="post">{{ csrf_field() }}<strong>Schedule a live class</strong><select name="course_id" required>{% for c in courses %}<option value="{{ c['id'] }}">{{ c["title"] }}</option>{% endfor %}</select><input name="title" placeholder="Class title" required><input type="datetime-local" name="starts_at" required><input type="url" name="meeting_url" placeholder="Google Meet or Zoom link" required><button class="button button-small">Schedule</button></form>{% else %}<p class="empty-state">No courses assigned yet. Ask an administrator to assign your courses.</p>{% endif %}</section>
-    <section class="panel"><div class="panel-heading"><div><span class="eyebrow">YOUR CLASSES</span><h2>Timetable & attendance</h2></div></div>{% if classes %}<div class="simple-list">{% for live in classes %}<div class="simple-item class-admin-item"><div><strong>{{ live["title"] }}</strong><small>{{ live["course_title"] }} · {{ live["starts_at"] }}</small></div><form class="attendance-form" action="{{ url_for('mark_attendance', class_id=live['id']) }}" method="post">{{ csrf_field() }}<select name="student_id" required><option value="">Select student</option>{% for learner in learners %}{% if learner["course_title"] == live["course_title"] %}<option value="{{ learner['id'] }}">{{ learner["name"] }}</option>{% endif %}{% endfor %}</select><select name="present"><option value="1">Present</option><option value="0">Absent</option></select><button class="quiet-button">Save</button></form></div>{% endfor %}</div>{% else %}<p class="empty-state">Your scheduled classes will appear here.</p>{% endif %}</section>
-    <section class="panel panel-wide"><div class="panel-heading"><div><span class="eyebrow">CLASSROOM</span><h2>Upload learning material</h2></div></div>{% if courses %}<form class="inline-form" action="{{ url_for('upload_material') }}" method="post" enctype="multipart/form-data">{{ csrf_field() }}<select name="course_id" required>{% for c in courses %}<option value="{{ c['id'] }}">{{ c["title"] }}</option>{% endfor %}</select><input name="title" placeholder="Title" required><select name="kind"><option value="lecture">Recorded lecture</option><option value="notes">Notes / practice file</option><option value="assignment">Assignment</option></select><input name="description" placeholder="Short description"><input type="file" name="file" required><button class="button button-small">Upload</button></form>{% endif %}{% if materials %}<div class="simple-list form-divider">{% for m in materials %}<div class="simple-item"><div><strong>{{ m["title"] }}</strong><small>{{ m["course_title"] }} · {{ m["kind"]|title }}</small></div><a href="{{ url_for('download_material', material_id=m['id']) }}" class="text-link">View →</a></div>{% endfor %}</div>{% endif %}</section>
-    <section class="panel"><div class="panel-heading"><div><span class="eyebrow">YOUR LEARNERS</span><h2>Enrolled students</h2></div></div>{% if learners %}<div class="simple-list">{% for learner in learners %}<div class="simple-item"><div><strong>{{ learner["name"] }}</strong><small>{{ learner["course_title"] }} · {{ learner["email"] }}</small></div></div>{% endfor %}</div>{% else %}<p class="empty-state">Students with verified course access appear here.</p>{% endif %}</section>
-    <section class="panel panel-wide"><div class="panel-heading"><div><span class="eyebrow">SUBMISSIONS</span><h2>Review student work</h2></div></div>{% if submissions %}<div class="simple-list">{% for s in submissions %}<div class="simple-item"><div><strong>{{ s["assignment_title"] }} · {{ s["student_name"] }}</strong><small>{{ s["course_title"] }} · {{ s["submitted_at"] }} · {{ s["status"]|title }}</small>{% if s["feedback"] %}<small>Feedback: {{ s["feedback"] }}</small>{% endif %}</div><a class="text-link" href="{{ url_for('download_submission', submission_id=s['id']) }}">Download →</a><form class="review-form" action="{{ url_for('review_submission', submission_id=s['id']) }}" method="post">{{ csrf_field() }}<input name="feedback" placeholder="Feedback for student" value="{{ s['feedback'] }}"><button class="quiet-button">Save review</button></form></div>{% endfor %}</div>{% else %}<p class="empty-state">Student assignment submissions will appear here.</p>{% endif %}</section>
-  </div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><small>Assigned Courses</small><strong>{{ stats["courses"] }}</strong></div>
+      <div class="kpi-card"><small>Enrolled Students</small><strong>{{ stats["learners"] }}</strong></div>
+      <div class="kpi-card"><small>Course Materials</small><strong>{{ stats["materials"] }}</strong></div>
+      <div class="kpi-card"><small>Pending Reviews</small><strong>{{ stats["pending_reviews"] }}</strong></div>
+    </div>
+
+    <div class="dash-tabs" role="tablist" aria-label="Teacher dashboard sections">
+      <button type="button" class="dash-tab is-active" data-tab-target="all">All Overview</button>
+      <button type="button" class="dash-tab" data-tab-target="lectures">Upload Video Lecture</button>
+      <button type="button" class="dash-tab" data-tab-target="notes">Upload PDF Notes</button>
+      <button type="button" class="dash-tab" data-tab-target="assignments">Create &amp; Review Assignments</button>
+      <button type="button" class="dash-tab" data-tab-target="classes">Schedule Live Classes</button>
+      <button type="button" class="dash-tab" data-tab-target="students">Enrolled Students</button>
+      <button type="button" class="dash-tab" data-tab-target="content">Manage Course Content</button>
+      <button type="button" class="dash-tab" data-tab-target="profile">My Profile</button>
+    </div>
+
+    <div class="dashboard-grid">
+      <section class="panel panel-full" data-tab-panel="courses classes">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Your Assigned Courses</span>
+            <h2>Teaching Portfolio</h2>
+          </div>
+        </div>
+        {% if courses %}
+          <div class="course-pills">
+            {% for course in courses %}
+              <a href="{{ url_for('classroom', course_id=course['id']) }}">{{ course["title"] }} ({{ course["duration"] }}) →</a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">No courses have been assigned to your account yet. Please ask an administrator to assign your courses.</p>
+        {% endif %}
+      </section>
+
+      {% if courses %}
+        <section class="panel" data-tab-panel="lectures">
+          <div class="panel-heading">
+            <div>
+              <span class="eyebrow">Video Library</span>
+              <h2>Upload Recorded Video Lecture</h2>
+            </div>
+          </div>
+          <form class="inline-form" action="{{ url_for('upload_material') }}" method="post" enctype="multipart/form-data">
+            {{ csrf_field() }}
+            <input type="hidden" name="kind" value="lecture">
+            <label>Course
+              <select name="course_id" required>
+                {% for c in courses %}<option value="{{ c['id'] }}">{{ c["title"] }}</option>{% endfor %}
+              </select>
+            </label>
+            <label>Lecture Title
+              <input name="title" placeholder="e.g. Lesson 1: Introduction & Setup" required>
+            </label>
+            <label>Description / Summary
+              <input name="description" placeholder="Topics covered in this video lecture">
+            </label>
+            <label>Upload Video File (MP4 / WebM)
+              <input type="file" name="file" accept=".mp4,.webm">
+            </label>
+            <label>Or External Video Link (YouTube / Google Drive / Loom)
+              <input type="url" name="video_url" placeholder="https://...">
+            </label>
+            <button class="button button-small" type="submit">Publish Video Lecture</button>
+          </form>
+        </section>
+
+        <section class="panel" data-tab-panel="notes">
+          <div class="panel-heading">
+            <div>
+              <span class="eyebrow">Study Resources</span>
+              <h2>Upload PDF Study Materials</h2>
+            </div>
+          </div>
+          <form class="inline-form" action="{{ url_for('upload_material') }}" method="post" enctype="multipart/form-data">
+            {{ csrf_field() }}
+            <input type="hidden" name="kind" value="notes">
+            <label>Course
+              <select name="course_id" required>
+                {% for c in courses %}<option value="{{ c['id'] }}">{{ c["title"] }}</option>{% endfor %}
+              </select>
+            </label>
+            <label>Document Title
+              <input name="title" placeholder="e.g. Week 1 PDF Handout &amp; Cheat Sheet" required>
+            </label>
+            <label>Short Description
+              <input name="description" placeholder="Key concepts included in this PDF">
+            </label>
+            <label>Choose PDF or Document File
+              <input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.txt,.png,.jpg,.jpeg" required>
+            </label>
+            <button class="button button-small" type="submit">Upload PDF / Notes</button>
+          </form>
+        </section>
+
+        <section class="panel" data-tab-panel="assignments">
+          <div class="panel-heading">
+            <div>
+              <span class="eyebrow">Coursework</span>
+              <h2>Create New Assignment</h2>
+            </div>
+          </div>
+          <form class="inline-form" action="{{ url_for('upload_material') }}" method="post" enctype="multipart/form-data">
+            {{ csrf_field() }}
+            <input type="hidden" name="kind" value="assignment">
+            <label>Course
+              <select name="course_id" required>
+                {% for c in courses %}<option value="{{ c['id'] }}">{{ c["title"] }}</option>{% endfor %}
+              </select>
+            </label>
+            <label>Assignment Title
+              <input name="title" placeholder="e.g. Practice Task 1: Build a Budget Sheet" required>
+            </label>
+            <label>Instructions for Students
+              <textarea name="description" rows="2" placeholder="Describe what students need to submit..." required></textarea>
+            </label>
+            <div class="form-grid">
+              <label>Due Date (Optional)
+                <input type="date" name="due_date">
+              </label>
+              <label>Attach Brief File (Optional)
+                <input type="file" name="file" accept=".pdf,.doc,.docx,.txt,.zip,.png,.jpg,.jpeg">
+              </label>
+            </div>
+            <button class="button button-small" type="submit">Create Assignment</button>
+          </form>
+        </section>
+
+        <section class="panel" data-tab-panel="classes">
+          <div class="panel-heading">
+            <div>
+              <span class="eyebrow">Virtual Classroom</span>
+              <h2>Schedule a Live Class</h2>
+            </div>
+          </div>
+          <form class="inline-form" action="{{ url_for('schedule_class') }}" method="post">
+            {{ csrf_field() }}
+            <label>Course
+              <select name="course_id" required>
+                {% for c in courses %}<option value="{{ c['id'] }}">{{ c["title"] }}</option>{% endfor %}
+              </select>
+            </label>
+            <label>Session Title
+              <input name="title" placeholder="e.g. Live Q&amp;A and Hands-on Demo" required>
+            </label>
+            <label>Start Date &amp; Time
+              <input name="starts_at" type="datetime-local" required>
+            </label>
+            <label>Google Meet or Zoom Link
+              <input name="meeting_url" type="url" placeholder="https://meet.google.com/... or https://zoom.us/..." required>
+            </label>
+            <label>Agenda / Notes (Optional)
+              <input name="description" placeholder="What to prepare before joining">
+            </label>
+            <button class="button button-small" type="submit">Schedule Live Class</button>
+          </form>
+        </section>
+      {% endif %}
+
+      <section class="panel panel-full" data-tab-panel="classes">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Timetable</span>
+            <h2>Scheduled Live Classes &amp; Attendance ({{ classes|length }})</h2>
+          </div>
+        </div>
+        {% if classes %}
+          <div class="simple-list">
+            {% for live in classes %}
+              <div class="simple-item">
+                <div class="simple-item-body">
+                  <strong>{{ live["title"] }}</strong>
+                  <small>{{ live["course_title"] }} · {{ live["starts_at"]|format_dt }}</small>
+                  {% if live["description"] %}<small>{{ live["description"] }}</small>{% endif %}
+                </div>
+                <div class="enrolled-actions">
+                  <a class="button button-small button-outline" href="{{ url_for('join_class', class_id=live['id']) }}" target="_blank" rel="noopener noreferrer">Open Link</a>
+                  <form class="attendance-form" action="{{ url_for('mark_attendance', class_id=live['id']) }}" method="post">
+                    {{ csrf_field() }}
+                    <select name="student_id" required>
+                      <option value="">Select student</option>
+                      {% for learner in learners %}
+                        {% if learner["course_id"] == live["course_id"] %}
+                          <option value="{{ learner['id'] }}">{{ learner["name"] }}</option>
+                        {% endif %}
+                      {% endfor %}
+                    </select>
+                    <select name="present">
+                      <option value="1">Present</option>
+                      <option value="0">Absent</option>
+                    </select>
+                    <button class="quiet-button" type="submit">Mark</button>
+                  </form>
+                  <form action="{{ url_for('delete_class', class_id=live['id']) }}" method="post">
+                    {{ csrf_field() }}
+                    <button class="button button-small button-danger" type="submit">Delete</button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">Your scheduled live classes will appear here.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel panel-full" data-tab-panel="students">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Class Roster</span>
+            <h2>Enrolled Students ({{ learners|length }})</h2>
+          </div>
+        </div>
+        {% if learners %}
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Course</th>
+                  <th>Progress</th>
+                  <th>Certificate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for learner in learners %}
+                  {% set pct = ((learner["completed_materials"] / learner["total_materials"]) * 100)|round|int if learner["total_materials"] else 0 %}
+                  <tr>
+                    <td>
+                      <strong>{{ learner["name"] }}</strong><br>
+                      <small style="color:var(--muted);">{{ learner["email"] }}{% if learner["phone"] %} · {{ learner["phone"] }}{% endif %}</small>
+                    </td>
+                    <td>{{ learner["course_title"] }}</td>
+                    <td>{{ learner["completed_materials"] }} / {{ learner["total_materials"] }} ({{ pct }}%)</td>
+                    <td>
+                      {% if learner["certificate_id"] %}
+                        <a class="text-link" href="{{ url_for('view_certificate', cert_id=learner['certificate_id']) }}">{{ learner["certificate_code"] }} →</a>
+                      {% else %}
+                        <form action="{{ url_for('issue_certificate', course_id=learner['course_id']) }}" method="post">
+                          {{ csrf_field() }}
+                          <input type="hidden" name="student_id" value="{{ learner['id'] }}">
+                          <button class="quiet-button" type="submit">Issue Certificate</button>
+                        </form>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="empty-state">Students with verified active enrollments in your assigned courses will appear here.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel panel-full" data-tab-panel="assignments">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Grading Queue</span>
+            <h2>Student Assignment Submissions ({{ submissions|length }})</h2>
+          </div>
+        </div>
+        {% if submissions %}
+          <div class="simple-list">
+            {% for s in submissions %}
+              <div class="simple-item">
+                <div class="simple-item-body">
+                  <strong>{{ s["assignment_title"] }} · {{ s["student_name"] }}</strong>
+                  <small>{{ s["course_title"] }} · Submitted {{ s["submitted_at"]|format_dt }} · <span class="status status-{{ 'active' if s['status'] == 'reviewed' else 'pending' }}">{{ s["status"]|title }}</span></small>
+                  {% if s["feedback"] %}<small>Current feedback: {{ s["feedback"] }}</small>{% endif %}
+                </div>
+                <div class="enrolled-actions">
+                  <a class="button button-small button-outline" href="{{ url_for('download_submission', submission_id=s['id']) }}">Download Work</a>
+                  <form class="review-form" action="{{ url_for('review_submission', submission_id=s['id']) }}" method="post">
+                    {{ csrf_field() }}
+                    <input name="feedback" placeholder="Write feedback..." value="{{ s['feedback'] }}">
+                    <button class="button button-small" type="submit">Save Review</button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">Student assignment submissions will appear here for review.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel panel-full" data-tab-panel="content">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Content Manager</span>
+            <h2>Manage Course Content ({{ materials|length }})</h2>
+          </div>
+        </div>
+        {% if materials %}
+          <div class="simple-list">
+            {% for m in materials %}
+              <div class="enrolled-item">
+                <div class="enrolled-top">
+                  <div class="enrolled-title-group">
+                    <span class="material-icon">{{ {"lecture":"▶","notes":"↓","assignment":"✎"}[m["kind"]] }}</span>
+                    <div class="simple-item-body">
+                      <strong>{{ m["title"] }}</strong>
+                      <small>{{ m["course_title"] }} · {{ m["kind"]|title }}{% if m["due_date"] %} · Due {{ m["due_date"] }}{% endif %} · {{ m["created_at"]|format_dt }}</small>
+                    </div>
+                  </div>
+                  <div class="enrolled-actions">
+                    {% if m["filename"] or m["video_url"] %}
+                      <a class="button button-small button-outline" href="{{ url_for('download_material', material_id=m['id']) }}" target="_blank" rel="noopener noreferrer">Preview / Download</a>
+                    {% endif %}
+                    <form action="{{ url_for('delete_material', material_id=m['id']) }}" method="post">
+                      {{ csrf_field() }}
+                      <button class="button button-small button-danger" type="submit">Delete</button>
+                    </form>
+                  </div>
+                </div>
+                <form class="inline-form" action="{{ url_for('edit_material', material_id=m['id']) }}" method="post">
+                  {{ csrf_field() }}
+                  <div class="form-grid">
+                    <input name="title" value="{{ m['title'] }}" placeholder="Title" required>
+                    <input name="description" value="{{ m['description'] }}" placeholder="Description">
+                    {% if m["kind"] == "assignment" %}
+                      <input type="date" name="due_date" value="{{ m['due_date'] }}">
+                    {% elif m["kind"] == "lecture" %}
+                      <input type="url" name="video_url" value="{{ m['video_url'] }}" placeholder="Optional external video URL">
+                    {% endif %}
+                    <button class="quiet-button" type="submit" style="justify-self:start;">Update Details</button>
+                  </div>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">Uploaded lectures, PDF notes, and assignments will appear here for editing or removal.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel panel-full" id="profile" data-tab-panel="profile">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Instructor Profile</span>
+            <h2>Update Teacher Profile &amp; Public Bio</h2>
+          </div>
+        </div>
+        <form class="inline-form" action="{{ url_for('update_profile') }}" method="post">
+          {{ csrf_field() }}
+          <div class="form-grid">
+            <label>Full Name
+              <input name="name" value="{{ current_user['name'] }}" required>
+            </label>
+            <label>Qualification / Title (shown on Homepage &amp; Course Pages)
+              <input name="qualification" value="{{ current_user['qualification'] }}" placeholder="e.g. BS Computer Science · Senior Python Instructor">
+            </label>
+            <label>Phone / WhatsApp
+              <input name="phone" value="{{ current_user['phone'] }}" placeholder="e.g. 0300-1234567">
+            </label>
+            <label>City
+              <input name="city" value="{{ current_user['city'] }}" placeholder="e.g. Lahore">
+            </label>
+            <label class="form-grid-full">Instructor Bio (shown to students)
+              <textarea name="bio" rows="2" placeholder="Describe your teaching experience and specialization...">{{ current_user['bio'] }}</textarea>
+            </label>
+            <label>Current Password (only if changing password)
+              <input type="password" name="current_password" autocomplete="current-password">
+            </label>
+            <label>New Password (min 10 characters)
+              <input type="password" name="new_password" minlength="10" autocomplete="new-password">
+            </label>
+          </div>
+          <div><button class="button button-small" type="submit">Save Teacher Profile</button></div>
+        </form>
+      </section>
+    </div>
+
   {% else %}
-  <div class="dashboard-grid">
-    <section class="panel panel-wide"><div class="panel-heading"><div><span class="eyebrow">ACCOUNT APPROVAL</span><h2>Students & teachers</h2></div></div><div class="simple-list">{% for person in students + teachers %}<div class="simple-item"><div><strong>{{ person["name"] }}</strong><small>{{ person["email"] }} · {{ person["role"]|title }}</small></div>{% if person["approved"] %}<span class="status status-active">Approved</span>{% else %}<form action="{{ url_for('approve_user', user_id=person['id']) }}" method="post">{{ csrf_field() }}<button class="button button-small">Approve</button></form>{% endif %}</div>{% else %}<p class="empty-state">New registrations will appear here.</p>{% endfor %}</div><form class="inline-form form-divider" action="{{ url_for('create_teacher') }}" method="post">{{ csrf_field() }}<strong>Create teacher account</strong><input name="name" placeholder="Teacher name" required><input name="email" type="email" placeholder="Email" required><input name="password" type="password" minlength="10" placeholder="Temporary password (10+ chars)" required><button class="button button-small">Create teacher</button></form></section>
-    <section class="panel"><div class="panel-heading"><div><span class="eyebrow">PAYMENT REVIEW</span><h2>Submissions</h2></div></div>{% if payments %}<div class="simple-list">{% for payment in payments %}<div class="payment-review"><div><strong>{{ payment["student_name"] }}</strong><small>{{ payment["course_title"] }} · PKR {{ "{:,}".format(payment["amount"]) }}</small><small>{{ payment["method"] }} · Ref: {{ payment["reference"] }}</small><a class="text-link" href="{{ url_for('admin_receipt', payment_id=payment['id']) }}">Download receipt</a></div><span class="status status-{{ 'active' if payment['status'] == 'verified' else 'pending' }}">{{ payment["status"]|title }}</span>{% if payment["status"] == "pending" %}<div class="review-actions"><form action="{{ url_for('review_payment', payment_id=payment['id'], decision='verify') }}" method="post">{{ csrf_field() }}<button class="button button-small">Verify</button></form><form action="{{ url_for('review_payment', payment_id=payment['id'], decision='reject') }}" method="post">{{ csrf_field() }}<button class="button button-small button-outline">Reject</button></form></div>{% endif %}</div>{% endfor %}</div>{% else %}<p class="empty-state">Payment submissions awaiting review will appear here.</p>{% endif %}</section>
-    <section class="panel panel-wide"><div class="panel-heading"><div><span class="eyebrow">COURSE CATALOG</span><h2>Manage courses & fees</h2></div></div><div class="simple-list">{% for course in courses %}<div class="simple-item"><div><strong>{{ course["title"] }}</strong><small>{{ course["duration"] }} · {{ course["category"] }}</small></div><form class="fee-form" action="{{ url_for('update_course', course_id=course['id']) }}" method="post">{{ csrf_field() }}<label>PKR <input type="number" min="0" name="fee" value="{{ course['fee'] }}" required></label><button class="button button-small">Save</button></form></div>{% endfor %}</div><form class="inline-form form-divider" action="{{ url_for('assign_teacher') }}" method="post">{{ csrf_field() }}<strong>Assign teacher to course</strong><select name="teacher_id" required>{% for t in teachers %}<option value="{{ t['id'] }}">{{ t["name"] }}</option>{% endfor %}</select><select name="course_id" required>{% for c in courses %}<option value="{{ c['id'] }}">{{ c["title"] }}</option>{% endfor %}</select><button class="button button-small">Assign</button></form></section>
-  </div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><small>Registered Students</small><strong>{{ stats["students"] }}</strong></div>
+      <div class="kpi-card"><small>Pending Account Approvals</small><strong>{{ stats["pending_users"] }}</strong></div>
+      <div class="kpi-card"><small>Pending Payments</small><strong>{{ stats["pending_payments"] }}</strong></div>
+      <div class="kpi-card"><small>Active Enrollments</small><strong>{{ stats["active_enrollments"] }}</strong></div>
+    </div>
+
+    <div class="dash-tabs" role="tablist" aria-label="Admin dashboard sections">
+      <button type="button" class="dash-tab is-active" data-tab-target="all">All Overview</button>
+      <button type="button" class="dash-tab" data-tab-target="accounts">Accounts &amp; Teachers</button>
+      <button type="button" class="dash-tab" data-tab-target="payments">Payment Verification</button>
+      <button type="button" class="dash-tab" data-tab-target="catalog">Courses &amp; Assignments</button>
+      <button type="button" class="dash-tab" data-tab-target="certificates">Certificates</button>
+      <button type="button" class="dash-tab" data-tab-target="profile">My Profile</button>
+    </div>
+
+    <div class="dashboard-grid">
+      <section class="panel" data-tab-panel="accounts">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Account Approval</span>
+            <h2>Students &amp; Teachers</h2>
+          </div>
+        </div>
+        <div class="simple-list">
+          {% for person in students + teachers %}
+            <div class="simple-item">
+              <div class="simple-item-body">
+                <strong>{{ person["name"] }}</strong>
+                <small>{{ person["email"] }} · {{ person["role"]|title }}{% if person["phone"] %} · {{ person["phone"] }}{% endif %}</small>
+              </div>
+              {% if person["approved"] %}
+                <span class="status status-active">Approved</span>
+              {% else %}
+                <form action="{{ url_for('approve_user', user_id=person['id']) }}" method="post">
+                  {{ csrf_field() }}
+                  <button class="button button-small" type="submit">Approve</button>
+                </form>
+              {% endif %}
+            </div>
+          {% else %}
+            <p class="empty-state">New registrations will appear here.</p>
+          {% endfor %}
+        </div>
+
+        <form class="inline-form form-divider" action="{{ url_for('create_teacher') }}" method="post">
+          {{ csrf_field() }}
+          <strong style="font-size:15px;color:var(--navy);">Create Teacher Account</strong>
+          <input name="name" placeholder="Teacher full name" required>
+          <input name="email" type="email" placeholder="Teacher email address" required>
+          <input name="qualification" placeholder="Qualification (optional, e.g. MS Computer Science)">
+          <input name="bio" placeholder="Short instructor bio (optional)">
+          <input name="password" type="password" minlength="10" placeholder="Temporary password (10+ characters)" required>
+          <button class="button button-small" type="submit">Create Teacher</button>
+        </form>
+      </section>
+
+      <section class="panel" data-tab-panel="payments">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Payment Review</span>
+            <h2>Tuition Receipts</h2>
+          </div>
+        </div>
+        {% if payments %}
+          <div class="simple-list">
+            {% for payment in payments %}
+              <div class="payment-review">
+                <div class="payment-review-top">
+                  <div>
+                    <strong style="display:block;color:var(--navy);">{{ payment["student_name"] }}</strong>
+                    <small style="display:block;color:var(--muted);">{{ payment["course_title"] }} · PKR {{ "{:,}".format(payment["amount"]) }}</small>
+                    <small style="display:block;color:var(--muted);">{{ payment["method"] }} · Ref: {{ payment["reference"] }}</small>
+                    <a class="text-link" style="font-size:13px;margin-top:4px;" href="{{ url_for('admin_receipt', payment_id=payment['id']) }}">Download Receipt →</a>
+                  </div>
+                  <span class="status status-{{ 'active' if payment['status'] == 'verified' else ('rejected' if payment['status'] == 'rejected' else 'pending') }}">
+                    {{ payment["status"]|title }}
+                  </span>
+                </div>
+                {% if payment["status"] == "pending" %}
+                  <div class="review-actions">
+                    <form action="{{ url_for('review_payment', payment_id=payment['id'], decision='verify') }}" method="post">
+                      {{ csrf_field() }}
+                      <button class="button button-small" type="submit">Verify &amp; Unlock Course</button>
+                    </form>
+                    <form action="{{ url_for('review_payment', payment_id=payment['id'], decision='reject') }}" method="post">
+                      {{ csrf_field() }}
+                      <button class="button button-small button-outline" type="submit">Reject</button>
+                    </form>
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">Payment submissions awaiting verification will appear here.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel panel-full" data-tab-panel="catalog">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Course Catalog</span>
+            <h2>Manage Courses, Fees &amp; Teacher Assignments</h2>
+          </div>
+        </div>
+        <div class="simple-list">
+          {% for course in courses %}
+            <div class="simple-item">
+              <div class="simple-item-body">
+                <strong>{{ course["title"] }}</strong>
+                <small>{{ course["category"] }} · {{ course["duration"] }} · {{ course["level"] }}</small>
+              </div>
+              <form class="fee-form" action="{{ url_for('update_course', course_id=course['id']) }}" method="post">
+                {{ csrf_field() }}
+                <label style="font-size:12px;font-weight:600;color:var(--muted);">PKR
+                  <input type="number" min="0" name="fee" value="{{ course['fee'] }}" required>
+                </label>
+                <button class="button button-small" type="submit">Save Fee</button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+
+        <form class="inline-form form-divider" action="{{ url_for('assign_teacher') }}" method="post">
+          {{ csrf_field() }}
+          <strong style="font-size:15px;color:var(--navy);">Assign Teacher to Course</strong>
+          <div class="form-grid">
+            <select name="teacher_id" required>
+              {% for t in teachers %}<option value="{{ t['id'] }}">{{ t["name"] }}</option>{% endfor %}
+            </select>
+            <select name="course_id" required>
+              {% for c in courses %}<option value="{{ c['id'] }}">{{ c["title"] }}</option>{% endfor %}
+            </select>
+          </div>
+          <div><button class="button button-small" type="submit">Assign Teacher</button></div>
+        </form>
+
+        {% if assignments_map %}
+          <div class="simple-list form-divider">
+            <strong style="font-size:14px;color:var(--navy);">Current Teacher Assignments</strong>
+            {% for row in assignments_map %}
+              <div class="simple-item">
+                <div class="simple-item-body">
+                  <strong>{{ row["course_title"] }}</strong>
+                  <small>Teacher: {{ row["teacher_name"] }}</small>
+                </div>
+                <form action="{{ url_for('unassign_teacher') }}" method="post">
+                  {{ csrf_field() }}
+                  <input type="hidden" name="teacher_id" value="{{ row['teacher_id'] }}">
+                  <input type="hidden" name="course_id" value="{{ row['course_id'] }}">
+                  <button class="quiet-button" type="submit">Unassign</button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="panel panel-full" data-tab-panel="certificates">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Enrollments &amp; Certificates</span>
+            <h2>Active Students &amp; Certificates</h2>
+          </div>
+        </div>
+        {% if active_enrollments %}
+          <div class="simple-list">
+            {% for e in active_enrollments %}
+              <div class="simple-item">
+                <div class="simple-item-body">
+                  <strong>{{ e["student_name"] }}</strong>
+                  <small>{{ e["course_title"] }}</small>
+                </div>
+                {% if e["certificate_id"] %}
+                  <a class="button button-small button-outline" href="{{ url_for('view_certificate', cert_id=e['certificate_id']) }}">View Certificate ({{ e["certificate_code"] }})</a>
+                {% else %}
+                  <form action="{{ url_for('issue_certificate', course_id=e['course_id']) }}" method="post">
+                    {{ csrf_field() }}
+                    <input type="hidden" name="student_id" value="{{ e['student_id'] }}">
+                    <button class="button button-small" type="submit">Issue Certificate</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">Active student enrollments will appear here.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel panel-full" id="profile" data-tab-panel="profile">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Admin Settings</span>
+            <h2>Update Profile &amp; Password</h2>
+          </div>
+        </div>
+        <form class="inline-form" action="{{ url_for('update_profile') }}" method="post">
+          {{ csrf_field() }}
+          <div class="form-grid">
+            <label>Full Name<input name="name" value="{{ current_user['name'] }}" required></label>
+            <label>Phone<input name="phone" value="{{ current_user['phone'] }}"></label>
+            <label>Current Password<input type="password" name="current_password"></label>
+            <label>New Password (min 10 chars)<input type="password" name="new_password" minlength="10"></label>
+          </div>
+          <div><button class="button button-small" type="submit">Save Profile</button></div>
+        </form>
+      </section>
+    </div>
   {% endif %}
 </section>
+
 {% endblock %}

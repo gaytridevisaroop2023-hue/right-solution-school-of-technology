@@ -3,44 +3,117 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#122a4b">
+  <meta name="theme-color" content="#0f2544">
+  <meta name="description" content="Right Solution School of Technology – Practical online computer courses, live classes, recorded lectures, and guided mentorship.">
   <title>{% block title %}Right Solution School of Technology{% endblock %}</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='right-solution-logo.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="{{ url_for('home') }}" aria-label="Right Solution School home">
-      <img class="brand-logo" src="{{ url_for('static', filename='right-solution-logo.png') }}" alt="">
-      <span>Right Solution <small>School of Technology</small></span>
+      <img class="brand-logo" src="{{ url_for('static', filename='right-solution-logo.png') }}" alt="Right Solution School logo">
+      <span class="brand-text">Right Solution <small>School of Technology</small></span>
     </a>
-    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-    <nav class="main-nav">
+    <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" aria-label="Primary navigation">
       <a href="{{ url_for('home') }}#courses">Courses</a>
-      <a href="{{ url_for('home') }}#about">About</a>
+      <a href="{{ url_for('home') }}#about">About Us</a>
+      <a href="{{ url_for('home') }}#teachers">Teachers</a>
+      <a href="{{ url_for('home') }}#faq">FAQ</a>
       <a href="{{ url_for('home') }}#contact">Contact</a>
-      {% if current_user %}
-        <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
-        <form action="{{ url_for('logout') }}" method="post">{{ csrf_field() }}<button class="button button-small button-outline">Log out</button></form>
-      {% else %}
-        <a href="{{ url_for('login') }}">Log in</a>
-        <a class="button button-small" href="{{ url_for('register') }}">Get started</a>
-      {% endif %}
+      <div class="nav-actions">
+        {% if current_user %}
+          <a class="button button-small" href="{{ url_for('dashboard') }}">Dashboard</a>
+          <form action="{{ url_for('logout') }}" method="post">{{ csrf_field() }}<button class="button button-small button-outline" type="submit">Log out</button></form>
+        {% else %}
+          <a class="button button-small button-outline" href="{{ url_for('login') }}">Student Login</a>
+          <a class="button button-small" href="{{ url_for('register') }}">Enroll Now</a>
+        {% endif %}
+      </div>
     </nav>
   </header>
+
   {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% if messages %}
+      <div class="flash-stack" role="status" aria-live="polite">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">
+            <span>{{ message }}</span>
+            <button type="button" class="flash-close" aria-label="Dismiss message">×</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
   {% endwith %}
+
   <main>{% block content %}{% endblock %}</main>
+
   <footer class="site-footer" id="contact">
     <div class="footer-inner">
-      <div><a class="brand brand-light" href="{{ url_for('home') }}"><img class="brand-logo" src="{{ url_for('static', filename='right-solution-logo.png') }}" alt=""><span>Right Solution <small>School of Technology</small></span></a><p>Practical computer skills for a brighter future.</p></div>
-      <div><strong>Get in touch</strong><a href="mailto:info@rightsolution.school">info@rightsolution.school</a><span>Pakistan · Online classes</span></div>
-      <div><strong>Explore</strong><a href="{{ url_for('home') }}#courses">Computer courses</a><a href="{{ url_for('register') }}">Student registration</a></div>
+      <div class="footer-brand-col">
+        <a class="brand brand-light" href="{{ url_for('home') }}">
+          <img class="brand-logo" src="{{ url_for('static', filename='right-solution-logo.png') }}" alt="Right Solution School logo">
+          <span class="brand-text">Right Solution <small>School of Technology</small></span>
+        </a>
+        <p>Empowering students across Pakistan and beyond with practical, career-ready computer education, live teacher mentorship, and flexible online learning.</p>
+        <div class="social-links" aria-label="Social media links">
+          <a href="https://wa.me/923000000000" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="Chat on WhatsApp">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.07c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.83-.11-.42-.13-.96-.31-1.66-.61-2.92-1.26-4.82-4.21-4.96-4.4-.15-.19-1.19-1.58-1.19-3.01 0-1.43.75-2.14 1.02-2.43.27-.29.59-.36.79-.36h.57c.18 0 .43-.07.67.51.25.6.84 2.07.92 2.22.07.15.12.33.02.52-.1.19-.15.31-.3.48-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.29.77 1.27 1.65 2.05 1.14 1.01 2.09 1.32 2.39 1.47.29.15.46.12.63-.07.17-.2.74-.86.94-1.16.2-.29.39-.24.66-.15.27.1 1.72.81 2.01.96.29.15.49.22.56.34.08.13.08.73-.16 1.41z"/></svg>
+          </a>
+          <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.5-1.5h1.7V4.9c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V11H7.6v3h2.7v8h3.2z"/></svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+          </a>
+          <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.58 7.19a2.75 2.75 0 0 0-1.94-1.95C17.93 4.78 12 4.78 12 4.78s-5.93 0-7.64.46A2.75 2.75 0 0 0 2.42 7.2 28.8 28.8 0 0 0 2 12a28.8 28.8 0 0 0 .42 4.81 2.75 2.75 0 0 0 1.94 1.94c1.71.47 7.64.47 7.64.47s5.93 0 7.64-.47a2.75 2.75 0 0 0 1.94-1.94A28.8 28.8 0 0 0 22 12a28.8 28.8 0 0 0-.42-4.81zM10 15V9l5.2 3L10 15z"/></svg>
+          </a>
+          <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <strong>Explore</strong>
+        <a href="{{ url_for('home') }}#courses">Computer Courses</a>
+        <a href="{{ url_for('home') }}#about">About Our School</a>
+        <a href="{{ url_for('home') }}#why-us">Why Choose Us</a>
+        <a href="{{ url_for('home') }}#teachers">Our Teachers</a>
+        <a href="{{ url_for('home') }}#faq">Student FAQ</a>
+      </div>
+      <div class="footer-col">
+        <strong>Student Portal</strong>
+        <a href="{{ url_for('login') }}">Student Login</a>
+        <a href="{{ url_for('register') }}">Create Student Account</a>
+        {% if current_user %}
+          <a href="{{ url_for('dashboard') }}">My Dashboard</a>
+        {% endif %}
+      </div>
+      <div class="footer-col">
+        <strong>Get in Touch</strong>
+        <a href="mailto:info@rightsolution.school">info@rightsolution.school</a>
+        <a href="https://wa.me/923000000000" target="_blank" rel="noopener noreferrer">WhatsApp Support Desk</a>
+        <span>Pakistan · 100% Online Live &amp; Recorded Classes</span>
+        <span>Payments: Easypaisa · JazzCash · Bank Transfer</span>
+      </div>
     </div>
-    <div class="footer-bottom">© {{ 2026 }} Right Solution School of Technology. All rights reserved.</div>
+    <div class="footer-bottom">
+      <span>© 2026 Right Solution School of Technology. All rights reserved.</span>
+      <span>Built for modern online computer education</span>
+    </div>
   </footer>
+
+  <a class="whatsapp-float" href="https://wa.me/923000000000" target="_blank" rel="noopener noreferrer" aria-label="Chat with Right Solution School on WhatsApp">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.07c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.83-.11-.42-.13-.96-.31-1.66-.61-2.92-1.26-4.82-4.21-4.96-4.4-.15-.19-1.19-1.58-1.19-3.01 0-1.43.75-2.14 1.02-2.43.27-.29.59-.36.79-.36h.57c.18 0 .43-.07.67.51.25.6.84 2.07.92 2.22.07.15.12.33.02.52-.1.19-.15.31-.3.48-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.29.77 1.27 1.65 2.05 1.14 1.01 2.09 1.32 2.39 1.47.29.15.46.12.63-.07.17-.2.74-.86.94-1.16.2-.29.39-.24.66-.15.27.1 1.72.81 2.01.96.29.15.49.22.56.34.08.13.08.73-.16 1.41z"/></svg>
+    <span>WhatsApp Help</span>
+  </a>
+
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
 </html>
