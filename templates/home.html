@@ -114,10 +114,17 @@
             <div class="course-card-actions">
               <a class="button button-small button-outline" href="{{ url_for('course_detail', course_id=course['id']) }}">Details</a>
               {% if current_user and current_user["role"] == "student" %}
-                <form action="{{ url_for('enroll', course_id=course['id']) }}" method="post">
-                  {{ csrf_field() }}
-                  <button class="button button-small" type="submit">Enroll</button>
-                </form>
+                {% set st = student_enrollments.get(course["id"]) %}
+                {% if st == "active" %}
+                  <a class="button button-small" href="{{ url_for('classroom', course_id=course['id']) }}">Open</a>
+                {% elif st == "pending" %}
+                  <a class="button button-small button-navy" href="{{ url_for('dashboard') }}">Pending</a>
+                {% else %}
+                  <form action="{{ url_for('enroll', course_id=course['id']) }}" method="post">
+                    {{ csrf_field() }}
+                    <button class="button button-small" type="submit">Enroll</button>
+                  </form>
+                {% endif %}
               {% elif not current_user %}
                 <a class="button button-small" href="{{ url_for('register') }}">Enroll</a>
               {% else %}

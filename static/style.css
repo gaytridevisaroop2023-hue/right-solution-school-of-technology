@@ -8,8 +8,8 @@
   --ice: #eff6ff;
   --ice-strong: #dbeafe;
   --ink: #13233d;
-  --muted: #52637e;
-  --muted-light: #71819c;
+  --muted: #44536b;
+  --muted-light: #56657e;
   --line: #e2e8f4;
   --paper: #f6f9ff;
   --white: #ffffff;
@@ -56,6 +56,33 @@ a {
 
 button, input, select, textarea {
   font: inherit;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.5);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  background: var(--navy);
+  color: var(--white);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 16px;
 }
 
 img {
@@ -176,6 +203,43 @@ img {
   background: var(--blue-dark);
   transform: translateY(-1px);
   box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
+}
+
+.button.is-loading,
+.quiet-button.is-loading {
+  opacity: 0.8;
+  cursor: wait;
+  pointer-events: none;
+}
+
+.button.is-loading::after,
+.quiet-button.is-loading::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  margin-left: 6px;
+  animation: rss-spin 0.65s linear infinite;
+}
+
+@keyframes rss-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.form-client-error {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--red-bg);
+  color: var(--red-ink);
+  border: 1px solid #fecaca;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .button-small {
@@ -1633,6 +1697,13 @@ img {
 }
 
 @media (max-width: 560px) {
+  .container,
+  .hero,
+  .section,
+  .stats-strip,
+  .cta-band {
+    width: calc(100% - 32px);
+  }
   .course-grid,
   .features-grid,
   .teachers-grid,
@@ -1640,11 +1711,16 @@ img {
   .footer-inner {
     grid-template-columns: 1fr;
   }
+  .course-bottom {
+    flex-wrap: wrap;
+  }
   .whatsapp-float span {
     display: none;
   }
   .whatsapp-float {
     padding: 13px;
+    right: 16px;
+    bottom: 16px;
   }
 }
 

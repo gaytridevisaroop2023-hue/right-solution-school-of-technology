@@ -26,10 +26,20 @@ app = Flask(__name__)
 app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
     MAX_CONTENT_LENGTH=80 * 1024 * 1024,
+    SEND_FILE_MAX_AGE_DEFAULT=86400,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "").lower() == "true",
 )
+
+
+def compute_asset_version():
+    static_dir = ROOT / "static"
+    mtimes = [int(p.stat().st_mtime) for p in static_dir.glob("*") if p.is_file()]
+    return str(max(mtimes)) if mtimes else "1"
+
+
+ASSET_VERSION = compute_asset_version()
 
 COURSES = [
     ("Basic Computer Skills", "Build confidence using computers, files, email and everyday productivity tools.", "6 weeks", 5000, "Digital skills"),
@@ -432,6 +442,7 @@ def inject_user():
     token = session.setdefault("csrf_token", secrets.token_urlsafe(32))
     return {
         "current_user": current_user(),
+        "asset_v": ASSET_VERSION,
         "csrf_field": lambda: Markup(f'<input type="hidden" name="csrf_token" value="{token}">'),
     }
 
@@ -592,7 +603,21 @@ def home():
            GROUP BY u.id
            ORDER BY u.id"""
     ).fetchall()
-    return render_template("home.html", courses=courses, course_teachers=course_teachers, teachers=teachers)
+    student_enrollments = {}
+    user = current_user()
+    if user and user["role"] == "student":
+        rows = db.execute(
+            "SELECT course_id, status FROM enrollments WHERE student_id=?",
+            (user["id"],),
+        ).fetchall()
+        student_enrollments = {r["course_id"]: r["status"] for r in rows}
+    return render_template(
+        "home.html",
+        courses=courses,
+        course_teachers=course_teachers,
+        teachers=teachers,
+        student_enrollments=student_enrollments,
+    )
 
 
 @app.get("/courses/<int:course_id>")
@@ -705,27 +730,34 @@ def dashboard():
                JOIN courses c ON c.id = tc.course_id
                ORDER BY c.title, u.name"""
         ).fetchall()
+        teacher_courses_map = {}
+        for row in assignments_map:
+            teacher_courses_map.setdefault(row["teacher_id"], []).append(row["course_title"])
         payments = db.execute(
             """SELECT p.*, u.name student_name, u.email student_email, c.title course_title
                FROM payments p JOIN enrollments e ON e.id=p.enrollment_id
                JOIN users u ON u.id=e.student_id JOIN courses c ON c.id=e.course_id
                ORDER BY p.created_at DESC"""
         ).fetchall()
-        active_enrollments = db.execute(
-            """SELECT e.id, e.student_id, e.course_id, u.name AS student_name, c.title AS course_title,
+        all_enrollments = db.execute(
+            """SELECT e.id, e.student_id, e.course_id, e.status, e.created_at,
+                      u.name AS student_name, u.email AS student_email, u.approved AS user_approved,
+                      c.title AS course_title, c.fee AS course_fee,
+                      (SELECT p.status FROM payments p WHERE p.enrollment_id = e.id ORDER BY p.created_at DESC LIMIT 1) AS latest_payment_status,
                       cert.id AS certificate_id, cert.certificate_code
                FROM enrollments e
                JOIN users u ON u.id = e.student_id
                JOIN courses c ON c.id = e.course_id
                LEFT JOIN certificates cert ON cert.student_id = e.student_id AND cert.course_id = e.course_id
-               WHERE e.status = 'active'
-               ORDER BY c.title, u.name"""
+               ORDER BY (e.status = 'pending') DESC, e.created_at DESC"""
         ).fetchall()
+        active_enrollments = [e for e in all_enrollments if e["status"] == "active"]
         stats = {
             "students": len(students),
             "pending_users": sum(1 for s in students + teachers if not s["approved"]),
             "pending_payments": sum(1 for p in payments if p["status"] == "pending"),
             "active_enrollments": len(active_enrollments),
+            "pending_admissions": sum(1 for e in all_enrollments if e["status"] == "pending"),
         }
         return render_template(
             "dashboard.html",
@@ -734,7 +766,9 @@ def dashboard():
             students=students,
             teachers=teachers,
             assignments_map=assignments_map,
+            teacher_courses_map=teacher_courses_map,
             payments=payments,
+            all_enrollments=all_enrollments,
             active_enrollments=active_enrollments,
             stats=stats,
         )
@@ -878,11 +912,13 @@ def dashboard():
         "overall_progress": int(round((done_m / total_m) * 100)) if total_m > 0 else 0,
         "certificates": len(certificates),
     }
+    enrolled_map = {c["id"]: c["enrollment_status"] for c in enrolled}
     return render_template(
         "dashboard.html",
         view="student",
         courses=courses,
         enrolled=enrolled,
+        enrolled_map=enrolled_map,
         classes=classes,
         materials=materials,
         payments=payments,
@@ -1028,6 +1064,9 @@ def submit_payment(enrollment_id):
     ).fetchone()
     if not enrollment:
         abort(404)
+    if enrollment["status"] == "active":
+        flash("This course enrollment is already verified and active.", "success")
+        return redirect(url_for("dashboard"))
     reference = request.form.get("reference", "").strip()
     method = request.form.get("method", "")
     if method not in {"Easypaisa", "JazzCash", "Bank Transfer"} or not reference:
@@ -1063,6 +1102,49 @@ def approve_user(user_id):
     notify(user_id, "Your account has been approved. You can now sign in.")
     db.commit()
     flash("Account approved.", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.post("/admin/users/<int:user_id>/toggle")
+@roles_required("admin")
+def toggle_user_approval(user_id):
+    db = get_db()
+    person = db.execute("SELECT id, name, role, approved FROM users WHERE id=? AND role IN ('student','teacher')", (user_id,)).fetchone()
+    if not person:
+        abort(404)
+    new_state = 0 if person["approved"] else 1
+    db.execute("UPDATE users SET approved=? WHERE id=?", (new_state, user_id))
+    notify(user_id, "Your account has been approved. You can now sign in." if new_state else "Your account access has been paused by an administrator.")
+    db.commit()
+    flash(f"{person['name']} {'approved' if new_state else 'suspended'}.", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.post("/admin/enrollments/<int:enrollment_id>/<decision>")
+@roles_required("admin")
+def manage_enrollment(enrollment_id, decision):
+    if decision not in {"activate", "deactivate"}:
+        abort(404)
+    db = get_db()
+    enrollment = db.execute(
+        """SELECT e.*, c.title AS course_title FROM enrollments e
+           JOIN courses c ON c.id = e.course_id
+           WHERE e.id = ?""",
+        (enrollment_id,),
+    ).fetchone()
+    if not enrollment:
+        abort(404)
+    new_status = "active" if decision == "activate" else "pending"
+    db.execute("UPDATE enrollments SET status=? WHERE id=?", (new_status, enrollment_id))
+    notify(
+        enrollment["student_id"],
+        f"Your admission for {enrollment['course_title']} is now {'active' if new_status == 'active' else 'pending verification'}.",
+    )
+    db.commit()
+    flash(
+        f"Admission for {enrollment['course_title']} {'approved & activated' if new_status == 'active' else 'set to pending'}.",
+        "success",
+    )
     return redirect(url_for("dashboard"))
 
 
@@ -1406,7 +1488,7 @@ def download_submission(submission_id):
     ).fetchone()
     if not submission:
         abort(404)
-    if user["role"] == "student" and submission["student_id"] != user["id"]:
+    if user["role"] == "student" and (submission["student_id"] != user["id"] or not has_course_access(user["id"], submission["course_id"])):
         abort(403)
     if user["role"] == "teacher" and not can_manage_course(user, submission["course_id"]):
         abort(403)
@@ -1527,6 +1609,11 @@ def forbidden(_error):
 @app.errorhandler(404)
 def not_found(_error):
     return render_template("error.html", code=404, message="We couldn't find that page."), 404
+
+
+@app.errorhandler(413)
+def payload_too_large(_error):
+    return render_template("error.html", code=413, message="Uploaded file is too large (maximum allowed size is 80 MB)."), 413
 
 
 @app.cli.command("init-db")

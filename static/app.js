@@ -28,8 +28,12 @@ if (filterButtons.length && courseCards.length) {
   filterButtons.forEach((button) => {
     button.addEventListener("click", () => {
       const category = button.dataset.courseFilter;
-      filterButtons.forEach((b) => b.classList.remove("is-active"));
+      filterButtons.forEach((b) => {
+        b.classList.remove("is-active");
+        b.setAttribute("aria-pressed", "false");
+      });
       button.classList.add("is-active");
+      button.setAttribute("aria-pressed", "true");
       courseCards.forEach((card) => {
         const show = category === "all" || card.dataset.courseCategory === category;
         card.style.display = show ? "" : "none";
@@ -61,4 +65,54 @@ tabGroups.forEach((group) => {
     const profileBtn = group.querySelector('[data-tab-target="profile"]');
     if (profileBtn) activateTab("profile");
   }
+});
+
+// Live search filter for dashboard lists
+document.querySelectorAll("[data-filter-input]").forEach((input) => {
+  const targetId = input.dataset.filterInput;
+  const container = document.getElementById(targetId);
+  if (!container) return;
+  const items = container.querySelectorAll("[data-filter-item]");
+  input.addEventListener("input", () => {
+    const q = input.value.trim().toLowerCase();
+    items.forEach((item) => {
+      const text = (item.textContent || "").toLowerCase();
+      item.style.display = !q || text.includes(q) ? "" : "none";
+    });
+  });
+});
+
+// Form validation feedback & loading indicators
+const MAX_UPLOAD_BYTES = 80 * 1024 * 1024;
+document.querySelectorAll("form").forEach((form) => {
+  form.addEventListener("submit", (event) => {
+    const existingErr = form.querySelector(".form-client-error");
+    if (existingErr) existingErr.remove();
+
+    const fileInputs = form.querySelectorAll('input[type="file"]');
+    for (const fileInput of fileInputs) {
+      const file = fileInput.files && fileInput.files[0];
+      if (file && file.size > MAX_UPLOAD_BYTES) {
+        event.preventDefault();
+        const err = document.createElement("div");
+        err.className = "form-client-error";
+        err.setAttribute("role", "alert");
+        err.textContent = "Selected file exceeds the 80 MB upload limit. Please choose a smaller file.";
+        form.appendChild(err);
+        return;
+      }
+    }
+
+    const submitBtn = form.querySelector('button[type="submit"], button:not([type])');
+    if (submitBtn && !submitBtn.classList.contains("is-loading")) {
+      submitBtn.classList.add("is-loading");
+      submitBtn.setAttribute("aria-busy", "true");
+      submitBtn.disabled = true;
+      const isMultipart = form.enctype === "multipart/form-data";
+      if ((submitBtn.textContent || "").trim().length > 2) {
+        submitBtn.dataset.originalLabel = submitBtn.textContent;
+        submitBtn.textContent = isMultipart ? "Uploading..." : "Saving...";
+      }
+    }
+  });
 });

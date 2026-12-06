@@ -324,6 +324,43 @@ class SchoolAppTests(unittest.TestCase):
             finally:
                 school.DATABASE = orig_db
 
+    def test_admin_admission_and_user_toggle_controls(self):
+        with school.app.app_context():
+            enrollment_id = school.get_db().execute(
+                "SELECT id FROM enrollments WHERE student_id=? AND course_id=?",
+                (self.student_id, self.course_id),
+            ).fetchone()["id"]
+
+        admin = school.app.test_client()
+        self.sign_in(admin, "admin@example.test")
+        token = self.csrf(admin, "/dashboard")
+
+        # Approve admission directly
+        act_resp = admin.post(f"/admin/enrollments/{enrollment_id}/activate", data={"csrf_token": token})
+        self.assertEqual(act_resp.status_code, 302)
+
+        self.sign_in(self.client, "student@example.test")
+        self.assertEqual(self.client.get(f"/classroom/{self.course_id}").status_code, 200)
+
+        # Deactivate admission -> student loses classroom access immediately
+        deact_resp = admin.post(f"/admin/enrollments/{enrollment_id}/deactivate", data={"csrf_token": token})
+        self.assertEqual(deact_resp.status_code, 302)
+        self.assertEqual(self.client.get(f"/classroom/{self.course_id}").status_code, 403)
+
+        # Suspend student account -> student cannot access dashboard
+        toggle_resp = admin.post(f"/admin/users/{self.student_id}/toggle", data={"csrf_token": token})
+        self.assertEqual(toggle_resp.status_code, 302)
+        dash_resp = self.client.get("/dashboard")
+        self.assertEqual(dash_resp.status_code, 302)
+
+    def test_accessibility_and_asset_cache_busting(self):
+        home_resp = self.client.get("/")
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertIn(b'class="skip-link"', home_resp.data)
+        self.assertIn(b'id="main-content"', home_resp.data)
+        self.assertIn(b"style.css?v=", home_resp.data)
+        self.assertIn(b"app.js?v=", home_resp.data)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -348,9 +348,9 @@
           </div>
         {% endif %}
 
-        {% set active_without_cert = [] %}
-        {% for course in enrolled %}
-          {% if course["enrollment_status"] == "active" and not course["certificate_id"] %}
+        {% set active_courses_list = enrolled|selectattr('enrollment_status', 'equalto', 'active')|list %}
+        {% for course in active_courses_list %}
+          {% if not course["certificate_id"] %}
             <div class="simple-item" style="margin-top:8px;">
               <div class="simple-item-body">
                 <strong>{{ course["title"] }}</strong>
@@ -367,7 +367,7 @@
             </div>
           {% endif %}
         {% endfor %}
-        {% if not certificates and not enrolled %}
+        {% if not certificates and not active_courses_list %}
           <p class="empty-state">Complete all materials in an approved course to earn your verified certificate.</p>
         {% endif %}
       </section>
@@ -424,10 +424,17 @@
               </div>
               <div class="enrolled-actions">
                 <a class="button button-small button-outline" href="{{ url_for('course_detail', course_id=course['id']) }}">Details</a>
-                <form action="{{ url_for('enroll', course_id=course['id']) }}" method="post">
-                  {{ csrf_field() }}
-                  <button class="button button-small" type="submit">Enroll</button>
-                </form>
+                {% set st = enrolled_map.get(course["id"]) %}
+                {% if st == "active" %}
+                  <a class="button button-small" href="{{ url_for('classroom', course_id=course['id']) }}">Open Classroom</a>
+                {% elif st == "pending" %}
+                  <span class="status">Payment Pending</span>
+                {% else %}
+                  <form action="{{ url_for('enroll', course_id=course['id']) }}" method="post">
+                    {{ csrf_field() }}
+                    <button class="button button-small" type="submit">Enroll</button>
+                  </form>
+                {% endif %}
               </div>
             </div>
           {% endfor %}
@@ -615,22 +622,25 @@
                 </div>
                 <div class="enrolled-actions">
                   <a class="button button-small button-outline" href="{{ url_for('join_class', class_id=live['id']) }}" target="_blank" rel="noopener noreferrer">Open Link</a>
-                  <form class="attendance-form" action="{{ url_for('mark_attendance', class_id=live['id']) }}" method="post">
-                    {{ csrf_field() }}
-                    <select name="student_id" required>
-                      <option value="">Select student</option>
-                      {% for learner in learners %}
-                        {% if learner["course_id"] == live["course_id"] %}
+                  {% set course_learners = learners|selectattr('course_id', 'equalto', live['course_id'])|list %}
+                  {% if course_learners %}
+                    <form class="attendance-form" action="{{ url_for('mark_attendance', class_id=live['id']) }}" method="post">
+                      {{ csrf_field() }}
+                      <select name="student_id" aria-label="Select student for attendance" required>
+                        <option value="">Select student</option>
+                        {% for learner in course_learners %}
                           <option value="{{ learner['id'] }}">{{ learner["name"] }}</option>
-                        {% endif %}
-                      {% endfor %}
-                    </select>
-                    <select name="present">
-                      <option value="1">Present</option>
-                      <option value="0">Absent</option>
-                    </select>
-                    <button class="quiet-button" type="submit">Mark</button>
-                  </form>
+                        {% endfor %}
+                      </select>
+                      <select name="present" aria-label="Attendance status">
+                        <option value="1">Present</option>
+                        <option value="0">Absent</option>
+                      </select>
+                      <button class="quiet-button" type="submit">Mark</button>
+                    </form>
+                  {% else %}
+                    <small style="color:var(--muted);">No active students enrolled yet.</small>
+                  {% endif %}
                   <form action="{{ url_for('delete_class', class_id=live['id']) }}" method="post">
                     {{ csrf_field() }}
                     <button class="button button-small button-danger" type="submit">Delete</button>
@@ -816,15 +826,16 @@
     <div class="kpi-grid">
       <div class="kpi-card"><small>Registered Students</small><strong>{{ stats["students"] }}</strong></div>
       <div class="kpi-card"><small>Pending Account Approvals</small><strong>{{ stats["pending_users"] }}</strong></div>
+      <div class="kpi-card"><small>Pending Admissions</small><strong>{{ stats["pending_admissions"] }}</strong></div>
       <div class="kpi-card"><small>Pending Payments</small><strong>{{ stats["pending_payments"] }}</strong></div>
-      <div class="kpi-card"><small>Active Enrollments</small><strong>{{ stats["active_enrollments"] }}</strong></div>
     </div>
 
     <div class="dash-tabs" role="tablist" aria-label="Admin dashboard sections">
       <button type="button" class="dash-tab is-active" data-tab-target="all">All Overview</button>
-      <button type="button" class="dash-tab" data-tab-target="accounts">Accounts &amp; Teachers</button>
-      <button type="button" class="dash-tab" data-tab-target="payments">Payment Verification</button>
-      <button type="button" class="dash-tab" data-tab-target="catalog">Courses &amp; Assignments</button>
+      <button type="button" class="dash-tab" data-tab-target="accounts">Students &amp; Teachers</button>
+      <button type="button" class="dash-tab" data-tab-target="admissions">Admissions ({{ all_enrollments|length }})</button>
+      <button type="button" class="dash-tab" data-tab-target="payments">Payments ({{ stats["pending_payments"] }} pending)</button>
+      <button type="button" class="dash-tab" data-tab-target="catalog">Courses &amp; Fees</button>
       <button type="button" class="dash-tab" data-tab-target="certificates">Certificates</button>
       <button type="button" class="dash-tab" data-tab-target="profile">My Profile</button>
     </div>
@@ -833,25 +844,34 @@
       <section class="panel" data-tab-panel="accounts">
         <div class="panel-heading">
           <div>
-            <span class="eyebrow">Account Approval</span>
+            <span class="eyebrow">Account Management</span>
             <h2>Students &amp; Teachers</h2>
           </div>
         </div>
-        <div class="simple-list">
+        <div class="search-filter-bar">
+          <input type="search" data-filter-input="admin-users-list" placeholder="Search students or teachers by name, email or role..." aria-label="Search students or teachers">
+        </div>
+        <div class="simple-list" id="admin-users-list">
           {% for person in students + teachers %}
-            <div class="simple-item">
+            <div class="simple-item" data-filter-item>
               <div class="simple-item-body">
                 <strong>{{ person["name"] }}</strong>
                 <small>{{ person["email"] }} · {{ person["role"]|title }}{% if person["phone"] %} · {{ person["phone"] }}{% endif %}</small>
+                {% if person["role"] == "teacher" and teacher_courses_map.get(person["id"]) %}
+                  <small>Courses: {{ teacher_courses_map[person["id"]]|join(', ') }}</small>
+                {% endif %}
               </div>
-              {% if person["approved"] %}
-                <span class="status status-active">Approved</span>
-              {% else %}
-                <form action="{{ url_for('approve_user', user_id=person['id']) }}" method="post">
+              <div class="enrolled-actions">
+                <span class="status status-{{ 'active' if person['approved'] else 'pending' }}">
+                  {{ "Approved" if person["approved"] else "Pending" }}
+                </span>
+                <form action="{{ url_for('toggle_user_approval', user_id=person['id']) }}" method="post">
                   {{ csrf_field() }}
-                  <button class="button button-small" type="submit">Approve</button>
+                  <button class="button button-small {{ 'button-outline' if person['approved'] else '' }}" type="submit">
+                    {{ "Suspend" if person["approved"] else "Approve" }}
+                  </button>
                 </form>
-              {% endif %}
+              </div>
             </div>
           {% else %}
             <p class="empty-state">New registrations will appear here.</p>
@@ -909,6 +929,48 @@
           </div>
         {% else %}
           <p class="empty-state">Payment submissions awaiting verification will appear here.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel panel-full" data-tab-panel="admissions">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Admission Management</span>
+            <h2>Course Admissions &amp; Enrollment Requests ({{ all_enrollments|length }})</h2>
+          </div>
+        </div>
+        <div class="search-filter-bar">
+          <input type="search" data-filter-input="admin-admissions-list" placeholder="Filter admissions by student name, email or course..." aria-label="Filter admissions">
+        </div>
+        {% if all_enrollments %}
+          <div class="simple-list" id="admin-admissions-list">
+            {% for e in all_enrollments %}
+              <div class="simple-item" data-filter-item>
+                <div class="simple-item-body">
+                  <strong>{{ e["student_name"] }} — {{ e["course_title"] }}</strong>
+                  <small>{{ e["student_email"] }} · Fee: PKR {{ "{:,}".format(e["course_fee"]) }} · Payment: {{ (e["latest_payment_status"] or "Not submitted")|title }} · Requested {{ e["created_at"]|format_dt }}</small>
+                </div>
+                <div class="enrolled-actions">
+                  <span class="status status-{{ 'active' if e['status'] == 'active' else 'pending' }}">
+                    {{ "Active Admission" if e["status"] == "active" else "Pending" }}
+                  </span>
+                  {% if e["status"] == "active" %}
+                    <form action="{{ url_for('manage_enrollment', enrollment_id=e['id'], decision='deactivate') }}" method="post">
+                      {{ csrf_field() }}
+                      <button class="button button-small button-outline" type="submit">Set Pending</button>
+                    </form>
+                  {% else %}
+                    <form action="{{ url_for('manage_enrollment', enrollment_id=e['id'], decision='activate') }}" method="post">
+                      {{ csrf_field() }}
+                      <button class="button button-small" type="submit">Approve Admission</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">Student course enrollment requests will appear here.</p>
         {% endif %}
       </section>
 
