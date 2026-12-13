@@ -1,16 +1,40 @@
 const menuButton = document.querySelector(".menu-toggle");
 const navigation = document.querySelector(".main-nav");
 
+const closeMobileNav = () => {
+  if (!navigation || !navigation.classList.contains("nav-open")) return;
+  navigation.classList.remove("nav-open");
+  menuButton?.setAttribute("aria-expanded", "false");
+};
+
 menuButton?.addEventListener("click", () => {
   const isOpen = navigation.classList.toggle("nav-open");
   menuButton.setAttribute("aria-expanded", String(isOpen));
 });
 
-// Close mobile menu when a nav link is clicked
 navigation?.querySelectorAll("a").forEach((link) => {
-  link.addEventListener("click", () => {
-    navigation.classList.remove("nav-open");
-    menuButton?.setAttribute("aria-expanded", "false");
+  link.addEventListener("click", closeMobileNav);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeMobileNav();
+});
+
+document.addEventListener("click", (event) => {
+  if (!navigation || !navigation.classList.contains("nav-open")) return;
+  if (!event.target.closest(".site-header")) closeMobileNav();
+});
+
+// Password visibility toggle on auth forms
+document.querySelectorAll("[data-toggle-password]").forEach((toggle) => {
+  toggle.addEventListener("click", () => {
+    const field = toggle.closest(".password-field");
+    const input = field?.querySelector("input");
+    if (!input) return;
+    const isHidden = input.type === "password";
+    input.type = isHidden ? "text" : "password";
+    toggle.textContent = isHidden ? "Hide" : "Show";
+    toggle.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
   });
 });
 
@@ -113,6 +137,19 @@ document.querySelectorAll("form").forEach((form) => {
         submitBtn.dataset.originalLabel = submitBtn.textContent;
         submitBtn.textContent = isMultipart ? "Uploading..." : "Saving...";
       }
+    }
+  });
+});
+
+// Restore button state when navigating back via bfcache
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  document.querySelectorAll("button.is-loading").forEach((btn) => {
+    btn.classList.remove("is-loading");
+    btn.removeAttribute("aria-busy");
+    btn.disabled = false;
+    if (btn.dataset.originalLabel) {
+      btn.textContent = btn.dataset.originalLabel;
     }
   });
 });

@@ -5,7 +5,7 @@
 <section class="dashboard-wrap" data-tab-group>
   <div class="dashboard-heading">
     <div>
-      <span class="eyebrow eyebrow-light">{{ view|upper }} LMS PORTAL</span>
+      <span class="eyebrow">{{ view|title }} account</span>
       <h1>Hello, {{ current_user["name"].split()[0] }}</h1>
       <p>{{ {
         "student": "Access your approved courses, recorded lectures, live classes, PDF notes, assignments, payments, and certificates.",
@@ -183,12 +183,14 @@
           </div>
         </div>
         {% if lectures %}
-          <div class="simple-list">
+          <div class="enrolled-list">
             {% for lec in lectures %}
               <div class="enrolled-item">
                 <div class="enrolled-top">
                   <div class="enrolled-title-group">
-                    <span class="material-icon">▶</span>
+                    <span class="material-icon" aria-hidden="true">
+                      <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><polygon points="6,4 16,10 6,16"/></svg>
+                    </span>
                     <div class="simple-item-body">
                       <strong>{{ lec["title"] }}</strong>
                       <small>{{ lec["course_title"] }} · {{ lec["created_at"]|format_dt }}</small>
@@ -235,7 +237,9 @@
           <div class="simple-list">
             {% for note in notes %}
               <div class="simple-item">
-                <span class="material-icon">↓</span>
+                <span class="material-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v9"/><polyline points="6 9 10 13 14 9"/><path d="M4 16h12"/></svg>
+                </span>
                 <div class="simple-item-body">
                   <strong>{{ note["title"] }}</strong>
                   <small>{{ note["course_title"] }} · {{ note["created_at"]|format_dt }}</small>
@@ -271,7 +275,9 @@
           <div class="simple-list">
             {% for a in assignments %}
               <div class="simple-item">
-                <span class="material-icon">✎</span>
+                <span class="material-icon" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5z"/></svg>
+                </span>
                 <div class="simple-item-body">
                   <strong>{{ a["title"] }}</strong>
                   <small>{{ a["course_title"] }}{% if a["due_date"] %} · Due: {{ a["due_date"]|format_dt }}{% endif %}</small>
@@ -743,12 +749,20 @@
           </div>
         </div>
         {% if materials %}
-          <div class="simple-list">
+          <div class="enrolled-list">
             {% for m in materials %}
               <div class="enrolled-item">
                 <div class="enrolled-top">
                   <div class="enrolled-title-group">
-                    <span class="material-icon">{{ {"lecture":"▶","notes":"↓","assignment":"✎"}[m["kind"]] }}</span>
+                    <span class="material-icon" aria-hidden="true">
+                      {% if m["kind"] == "lecture" %}
+                        <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><polygon points="6,4 16,10 6,16"/></svg>
+                      {% elif m["kind"] == "notes" %}
+                        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v9"/><polyline points="6 9 10 13 14 9"/><path d="M4 16h12"/></svg>
+                      {% else %}
+                        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5z"/></svg>
+                      {% endif %}
+                    </span>
                     <div class="simple-item-body">
                       <strong>{{ m["title"] }}</strong>
                       <small>{{ m["course_title"] }} · {{ m["kind"]|title }}{% if m["due_date"] %} · Due {{ m["due_date"] }}{% endif %} · {{ m["created_at"]|format_dt }}</small>

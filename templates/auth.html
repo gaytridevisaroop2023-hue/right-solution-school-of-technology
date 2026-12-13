@@ -3,37 +3,48 @@
 {% block content %}
 <section class="auth-wrap">
   <div class="auth-decoration">
-    <span class="eyebrow eyebrow-light">Right Solution School</span>
-    <h1>{{ "Your learning journey starts here." if mode == "register" else "Welcome back to your classroom." }}</h1>
-    <p>Practical digital skills, live teacher support, recorded video lessons, and learning that fits your schedule.</p>
-    <div class="auth-decoration-mark">RS</div>
+    <div>
+      <span class="eyebrow eyebrow-light">Right Solution School &middot; Umerkot</span>
+      <h1>{{ "Create your student account." if mode == "register" else "Welcome back to your classroom." }}</h1>
+      <p>{{ "New student accounts are reviewed by an administrator before login is enabled, keeping every class organized and verified." if mode == "register" else "Students, teachers, and administrators sign in here to access courses, schedules, and learning materials." }}</p>
+    </div>
+    <ul class="auth-points">
+      <li>Live classes hosted on Google Meet and Zoom</li>
+      <li>Recorded video lectures and downloadable PDF notes</li>
+      <li>Verified completion certificate upon finishing a course</li>
+    </ul>
   </div>
-  <form class="auth-card" method="post">
-    {{ csrf_field() }}
-    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
-    <span class="eyebrow">{{ "Join Our School" if mode == "register" else "Student · Teacher · Admin" }}</span>
-    <h2>{{ "Create your account" if mode == "register" else "Sign in to continue" }}</h2>
-    <p class="muted">{{ "Student accounts are reviewed by an administrator before access is enabled." if mode == "register" else "Use the email and password associated with your Right Solution account." }}</p>
-    {% if mode == "register" %}
-      <label>Full name
-        <input name="name" autocomplete="name" placeholder="e.g. Ali Raza" required>
+
+  <div class="auth-card-col">
+    <form class="auth-card" method="post">
+      {{ csrf_field() }}
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+      <h2>{{ "Create your account" if mode == "register" else "Sign in" }}</h2>
+      <p class="muted">{{ "Register below and wait for administrator approval before signing in." if mode == "register" else "Enter the email and password linked to your Right Solution account." }}</p>
+      {% if mode == "register" %}
+        <label>Full name
+          <input name="name" autocomplete="name" placeholder="e.g. Ali Raza" required>
+        </label>
+        <label>WhatsApp / Phone number <span style="font-weight:400;color:var(--muted);">(optional)</span>
+          <input name="phone" type="tel" autocomplete="tel" placeholder="e.g. 0300-1234567">
+        </label>
+      {% endif %}
+      <label>Email address
+        <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
       </label>
-      <label>WhatsApp / Phone number <small style="display:inline;margin:0;">(optional)</small>
-        <input name="phone" type="tel" autocomplete="tel" placeholder="e.g. 0300-1234567">
+      <label>Password
+        <div class="password-field">
+          <input name="password" type="password" minlength="10" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required>
+          <button type="button" class="password-toggle" data-toggle-password aria-label="Show password">Show</button>
+        </div>
+        {% if mode == "register" %}<small>Use at least 10 characters.</small>{% endif %}
       </label>
-    {% endif %}
-    <label>Email address
-      <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-    </label>
-    <label>Password
-      <input name="password" type="password" minlength="10" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required>
-      {% if mode == "register" %}<small>Use at least 10 characters.</small>{% endif %}
-    </label>
-    <button class="button button-full" type="submit">{{ "Submit Registration" if mode == "register" else "Sign In" }} →</button>
-    <p class="auth-switch">
-      {{ "Already have an account?" if mode == "register" else "New to Right Solution School?" }}
-      <a href="{{ url_for('login' if mode == 'register' else 'register') }}">{{ "Sign in" if mode == "register" else "Register here" }}</a>
-    </p>
-  </form>
+      <button class="button button-full" type="submit">{{ "Submit registration" if mode == "register" else "Sign in" }}</button>
+      <p class="auth-switch">
+        {{ "Already have an account?" if mode == "register" else "New to Right Solution School?" }}
+        <a href="{{ url_for('login' if mode == 'register' else 'register') }}">{{ "Sign in" if mode == "register" else "Register here" }}</a>
+      </p>
+    </form>
+  </div>
 </section>
 {% endblock %}
