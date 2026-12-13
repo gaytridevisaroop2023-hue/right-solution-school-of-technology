@@ -7,7 +7,7 @@
     <div class="hero-copy">
       <p class="kicker">Computer Institute &middot; Umerkot, Sindh</p>
       <h1>Learn Computer Skills Online</h1>
-      <p class="lede">Right Solution School of Technology teaches office software, programming, web development, and graphic design in live classes. Recordings, study notes, and assignments stay organized in your student account through graduation.</p>
+      <p class="lede">Right Solution School of Technology teaches office software, programming, web development, and graphic design in live teacher-led classes. Class recordings, PDF notes, and assignments stay in your student account through completion.</p>
       <div class="hero-actions">
         <a class="button" href="#courses">Explore Courses</a>
         {% if current_user %}
@@ -18,18 +18,9 @@
         {% endif %}
       </div>
       <ul class="hero-notes">
-        <li>
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6.5"/></svg>
-          <span>Live interactive classes on Google Meet and Zoom</span>
-        </li>
-        <li>
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6.5"/></svg>
-          <span>Recorded lectures, PDF handouts, and marked assignments</span>
-        </li>
-        <li>
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6.5"/></svg>
-          <span>Verified completion certificate with unique ID</span>
-        </li>
+        <li>Live interactive classes on Google Meet and Zoom</li>
+        <li>Recorded lectures, downloadable PDF notes, and marked assignments</li>
+        <li>Completion certificate with verification code</li>
       </ul>
     </div>
     <figure class="hero-figure">
@@ -38,13 +29,13 @@
     </figure>
   </div>
 
-  <div class="fact-strip-wrap">
-    <section class="fact-row" aria-label="School facts">
+  <div class="fact-bar">
+    <div class="fact-row" aria-label="School facts">
       <div><strong>{{ courses|length }} Courses</strong><span>From basic computing to coding</span></div>
       <div><strong>Live + Recorded</strong><span>Three classes a week, replay anytime</span></div>
       <div><strong>Umerkot, Sindh</strong><span>Taught online across Pakistan</span></div>
-      <div><strong>Simple Fee Pay</strong><span>Easypaisa, JazzCash, or bank transfer</span></div>
-    </section>
+      <div><strong>Local Payments</strong><span>Easypaisa, JazzCash, or bank transfer</span></div>
+    </div>
   </div>
 </section>
 
@@ -54,7 +45,7 @@
       <p class="kicker">Course Catalog</p>
       <h2>What we are teaching</h2>
     </div>
-    <p>Tuition covers the complete course duration. Open any course to inspect the week-by-week syllabus before enrolling.</p>
+    <p>Fees listed cover the full course duration. Open any course to review the week-by-week syllabus before enrolling.</p>
   </div>
 
   <div class="course-filters" role="group" aria-label="Filter courses by category">
@@ -71,45 +62,43 @@
       {% set assigned_teachers = course_teachers.get(course["id"], []) %}
       <article class="course-row" data-course-category="{{ course['category'] }}">
         <div class="course-row-main">
-          <div class="course-row-top">
-            <p class="course-kicker">{{ course["category"] }} &middot; {{ course["level"] }}</p>
-            <span class="course-duration-tag">{{ course["duration"] }}</span>
-          </div>
+          <p class="course-kicker">{{ course["category"] }} &middot; {{ course["level"] }}</p>
           <h3><a href="{{ url_for('course_detail', course_id=course['id']) }}">{{ course["title"] }}</a></h3>
           <p>{{ course["description"] }}</p>
+          <p class="course-teacher-line">
+            Instructor:
+            {% if assigned_teachers %}
+              {{ assigned_teachers|map(attribute='name')|join(', ') }}
+            {% else %}
+              Right Solution faculty
+            {% endif %}
+          </p>
         </div>
 
-        <div class="course-row-footer">
-          <div class="course-row-meta">
-            <strong>PKR {{ "{:,}".format(course["fee"]) }}</strong>
-            <p class="course-teacher-line">
-              {% if assigned_teachers %}
-                {{ assigned_teachers|map(attribute='name')|join(', ') }}
-              {% else %}
-                Right Solution faculty
-              {% endif %}
-            </p>
-          </div>
-          <div class="course-card-actions">
-            <a class="text-link" href="{{ url_for('course_detail', course_id=course['id']) }}">Syllabus</a>
-            {% if current_user and current_user["role"] == "student" %}
-              {% set st = student_enrollments.get(course["id"]) %}
-              {% if st == "active" %}
-                <a class="button button-small" href="{{ url_for('classroom', course_id=course['id']) }}">Open Classroom</a>
-              {% elif st == "pending" %}
-                <a class="button button-small button-navy" href="{{ url_for('dashboard') }}">Pending</a>
-              {% else %}
-                <form action="{{ url_for('enroll', course_id=course['id']) }}" method="post">
-                  {{ csrf_field() }}
-                  <button class="button button-small" type="submit">Enroll</button>
-                </form>
-              {% endif %}
-            {% elif not current_user %}
-              <a class="button button-small" href="{{ url_for('register') }}">Enroll</a>
+        <div class="course-row-meta">
+          <span>{{ course["duration"] }}</span>
+          <strong>PKR {{ "{:,}".format(course["fee"]) }}</strong>
+        </div>
+
+        <div class="course-card-actions">
+          <a class="text-link" href="{{ url_for('course_detail', course_id=course['id']) }}">Syllabus</a>
+          {% if current_user and current_user["role"] == "student" %}
+            {% set st = student_enrollments.get(course["id"]) %}
+            {% if st == "active" %}
+              <a class="button button-small" href="{{ url_for('classroom', course_id=course['id']) }}">Open Classroom</a>
+            {% elif st == "pending" %}
+              <a class="button button-small button-navy" href="{{ url_for('dashboard') }}">Pending</a>
             {% else %}
-              <a class="button button-small" href="{{ url_for('dashboard') }}">Manage</a>
+              <form action="{{ url_for('enroll', course_id=course['id']) }}" method="post">
+                {{ csrf_field() }}
+                <button class="button button-small" type="submit">Enroll</button>
+              </form>
             {% endif %}
-          </div>
+          {% elif not current_user %}
+            <a class="button button-small" href="{{ url_for('register') }}">Enroll</a>
+          {% else %}
+            <a class="button button-small" href="{{ url_for('dashboard') }}">Manage</a>
+          {% endif %}
         </div>
       </article>
     {% endfor %}
@@ -120,33 +109,33 @@
   <div class="section about-split">
     <figure class="about-figure">
       <img src="{{ url_for('static', filename='photos/classroom.jpg') }}" alt="Students seated in a classroom lecture taking notes" width="1200" height="800" loading="lazy" decoding="async">
-      <figcaption>Structured classes with a dedicated teacher, set timetable, and regular practical work.</figcaption>
+      <figcaption>Structured classes with a dedicated teacher, set timetable, and regular practical assignments.</figcaption>
     </figure>
     <div class="about-copy">
-      <p class="kicker">About the school</p>
-      <h2>A computer institute, taught from home</h2>
-      <p>Right Solution School of Technology began as a computer institute in Umerkot. We teach practical subjects — Windows fundamentals, MS Office, C++, Python, web development, and graphic design — through live online sessions.</p>
-      <p>Admissions stay personal and orderly: new accounts are reviewed by an administrator, and once you upload your fee receipt for a course, the classroom opens with full access to classes and materials.</p>
+      <p class="kicker">About Our School</p>
+      <h2>Practical computer education, accessible from home</h2>
+      <p>Right Solution School of Technology began as a computer institute in Umerkot with a clear mission: to give school students, university learners, and office staff dependable, hands-on training they can apply immediately at college or work.</p>
+      <p>Rather than leaving learners to piece together unguided videos, every subject is taught live by an instructor who answers questions, assigns practical tasks, and reviews student work. Our goal is steady, verifiable skill building from first fundamentals to finished projects.</p>
       <dl class="plain-facts">
         <div>
           <span class="step-num">01</span>
           <div>
-            <dt>Register and get approved</dt>
-            <dd>Create your student account and wait for administrator verification before signing in.</dd>
+            <dt>Register and receive account approval</dt>
+            <dd>Submit your student registration and wait for administrator verification before signing in.</dd>
           </div>
         </div>
         <div>
           <span class="step-num">02</span>
           <div>
-            <dt>Enroll and upload fee receipt</dt>
-            <dd>Choose your course, pay via Easypaisa, JazzCash, or bank transfer, and submit the receipt from your dashboard.</dd>
+            <dt>Enroll and verify your course fee</dt>
+            <dd>Select a course, pay via Easypaisa, JazzCash, or bank transfer, and upload the receipt in your dashboard.</dd>
           </div>
         </div>
         <div>
           <span class="step-num">03</span>
           <div>
-            <dt>Attend classes and earn a certificate</dt>
-            <dd>Join live Google Meet or Zoom classes, download notes, submit assignments, and receive a verified certificate upon completion.</dd>
+            <dt>Learn live and earn your certificate</dt>
+            <dd>Join scheduled Google Meet or Zoom classes, download notes, submit homework, and receive a verified certificate.</dd>
           </div>
         </div>
       </dl>
@@ -161,13 +150,13 @@
       <p class="kicker">Why Choose Us</p>
       <h2>What you actually get</h2>
     </div>
-    <p>Everything lives in one clear portal. Sign in, open your course, and find your class link, recordings, notes, and homework together.</p>
+    <p>Everything lives in one clear student portal. Sign in, open your course, and find your class link, recordings, notes, and assignments together.</p>
   </div>
   <div class="reason-grid">
     <article>
       <span class="reason-index">01</span>
       <h3>Live classes with full replays</h3>
-      <p>Teachers post Google Meet or Zoom links on your schedule. Recordings are added afterward so you can review tricky steps anytime.</p>
+      <p>Teachers post Google Meet or Zoom links on your timetable. Recordings are added afterward so you can review tricky steps anytime.</p>
     </article>
     <article>
       <span class="reason-index">02</span>
@@ -177,7 +166,7 @@
     <article>
       <span class="reason-index">03</span>
       <h3>Assignments with teacher feedback</h3>
-      <p>Submit practical tasks directly on the course page and receive written comments from your instructor on your work.</p>
+      <p>Submit practical exercises directly from the course page and receive written comments from your instructor on your work.</p>
     </article>
     <article>
       <span class="reason-index">04</span>
@@ -186,13 +175,13 @@
     </article>
     <article>
       <span class="reason-index">05</span>
-      <h3>Human-verified fee payments</h3>
+      <h3>Staff-verified fee admissions</h3>
       <p>Pay locally through Easypaisa, JazzCash, or bank transfer and upload your receipt. School staff verify every admission personally.</p>
     </article>
     <article>
       <span class="reason-index">06</span>
       <h3>Printable completion certificate</h3>
-      <p>Once course materials are finished, unlock an official Right Solution certificate carrying your name and a unique verification code.</p>
+      <p>Once course materials are finished, unlock an official Right Solution certificate carrying your name and a unique verification ID.</p>
     </article>
   </div>
 </section>
@@ -232,7 +221,7 @@
               <p class="person-role">Word, Excel, PowerPoint &amp; Fundamentals</p>
             </div>
           </div>
-          <p>Practical instruction for students and office staff building everyday speed with documents, spreadsheets, presentations, and safe computer habits.</p>
+          <p>Practical instruction for students and office staff building everyday proficiency with documents, spreadsheets, presentations, and safe computer habits.</p>
           <p class="person-courses">Basic Computer Skills, MS Word, MS Excel, MS PowerPoint</p>
         </article>
         <article class="person">
@@ -243,7 +232,7 @@
               <p class="person-role">C++, Python, HTML, CSS &amp; JavaScript</p>
             </div>
           </div>
-          <p>Step-by-step coding classes that take beginners from writing their first lines of code to building complete, working projects with instructor review.</p>
+          <p>Step-by-step coding classes that take beginners from writing their first lines of code to building working projects with instructor review.</p>
           <p class="person-courses">C++, Python Programming, Web Development</p>
         </article>
         <article class="person">
@@ -254,7 +243,7 @@
               <p class="person-role">Layout, Typography &amp; Branding</p>
             </div>
           </div>
-          <p>Studio-focused sessions covering visual hierarchy, logo design, photo editing, and print-ready files with regular feedback on your designs.</p>
+          <p>Studio-focused sessions covering visual hierarchy, logo design, photo editing, and print-ready files with regular feedback on your work.</p>
           <p class="person-courses">Graphic Designing</p>
         </article>
       {% endif %}
@@ -267,15 +256,15 @@
   <h2>What Our Students Say</h2>
   <div class="quotes">
     <blockquote>
-      <p>&ldquo;Excel was the reason I joined. The teacher never rushed through formulas, and I still use the practice sales sheet template at my job.&rdquo;</p>
+      <p>&ldquo;Excel was the reason I joined. The teacher did not rush the formulas, and I still open the practice sales sheet at work.&rdquo;</p>
       <footer>Ayesha Siddiqui <span>MS Excel and MS Word</span></footer>
     </blockquote>
     <blockquote>
-      <p>&ldquo;I had never written a program before joining the Python class. Having the lesson recording saved in my account helped me catch up whenever I needed to review loops.&rdquo;</p>
+      <p>&ldquo;I had not written a program before the Python class. The recording was how I caught up when I missed the lesson on loops.&rdquo;</p>
       <footer>Hamza Tariq <span>Python Programming</span></footer>
     </blockquote>
     <blockquote>
-      <p>&ldquo;Web class focused on actually building pages and fixing mistakes. Specific feedback on my homework helped far more than watching random tutorials.&rdquo;</p>
+      <p>&ldquo;Web class was mostly building a page and then fixing it. The notes on my assignment were specific, which helped more than a long lecture.&rdquo;</p>
       <footer>Sanaullah Khan <span>Web Development</span></footer>
     </blockquote>
   </div>
@@ -286,44 +275,63 @@
     <div class="faq-sticky">
       <p class="kicker">Questions</p>
       <h2>Got Questions? We Have Answers</h2>
-      <p class="faq-intro">If your question isn&rsquo;t listed here, message us on WhatsApp at {{ whatsapp_number }} and our team will reply.</p>
+      <p class="faq-intro">If yours is not listed here, send a WhatsApp message to {{ whatsapp_number }} and someone at the school will reply.</p>
       <a class="text-link" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">Message on WhatsApp &rarr;</a>
     </div>
     <div class="faq-list">
       <details class="faq-item" open>
-        <summary>How do I enroll in a course?</summary>
-        <div class="faq-answer">Create a student account and wait for administrator approval. Once you can sign in, open your chosen course and click Enroll. Upload your Easypaisa, JazzCash, or bank transfer receipt from your dashboard, and your classroom will unlock as soon as staff verify it.</div>
+        <summary>How do I enroll?</summary>
+        <div class="faq-answer">Register, then wait for an administrator to approve the account. After you can sign in, open a course and choose Enroll. Upload the Easypaisa, JazzCash, or bank receipt from your dashboard. The classroom opens when that receipt is verified.</div>
       </details>
       <details class="faq-item">
-        <summary>When do the video lectures and notes unlock?</summary>
-        <div class="faq-answer">Materials remain locked while your fee receipt is pending review. As soon as an administrator verifies the payment, your enrollment becomes active and all live links, recordings, PDFs, and assignments open immediately.</div>
+        <summary>When do the videos and notes unlock?</summary>
+        <div class="faq-answer">They stay locked while the payment is pending. As soon as the receipt is verified, the course is marked active and the class links, lectures, notes, and assignments are available.</div>
       </details>
       <details class="faq-item">
-        <summary>What happens if I miss a live class?</summary>
-        <div class="faq-answer">You can watch the recorded lecture inside your classroom whenever you are free. Teachers also upload the PDF notes for each lesson so you stay on track.</div>
+        <summary>What if I miss a live class?</summary>
+        <div class="faq-answer">Watch the recording in the classroom. Teachers also upload the notes for that week, so you are not depending on a message in a group chat.</div>
       </details>
       <details class="faq-item">
-        <summary>Do I receive a certificate after finishing?</summary>
-        <div class="faq-answer">Yes. Once your course materials are marked complete, you can open and print a Right Solution School of Technology certificate containing your name, course title, and a unique verification ID.</div>
+        <summary>Is there a certificate?</summary>
+        <div class="faq-answer">Yes. When the course materials are marked complete, you can open a certificate from the dashboard. It has your name, the course title, and a verification code.</div>
       </details>
       <details class="faq-item">
-        <summary>What equipment do I need at home?</summary>
-        <div class="faq-answer">A laptop or desktop computer with an internet connection steady enough for a video call. A smartphone works for checking schedules and reading PDFs, though Excel, programming, and design exercises are much easier on a computer.</div>
+        <summary>What do I need at home?</summary>
+        <div class="faq-answer">A laptop or desktop, and a connection that can hold a video call. Phones are fine for checking the timetable and downloading a PDF. Programming and Excel are easier on a computer.</div>
       </details>
     </div>
   </div>
 </section>
 
-<section class="closing-wrap">
-  <div class="closing">
+<section class="section contact-section" id="contact">
+  <div class="contact-grid">
     <div>
-      <h2>Ready to join the next batch?</h2>
-      <p>Create your student account to get started, or message us on WhatsApp if you want advice on which course fits your goals.</p>
+      <p class="kicker">Contact &amp; Admissions</p>
+      <h2>Ask about the next batch</h2>
+      <p>Create your student account to enroll directly, or reach out by WhatsApp or email if you would like help choosing the right course before registering.</p>
+      <div class="cta-actions">
+        <a class="button" href="{{ url_for('register') }}">Register as a Student</a>
+        <a class="button button-outline" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
+      </div>
     </div>
-    <div class="cta-actions">
-      <a class="button" href="{{ url_for('register') }}">Register as a Student</a>
-      <a class="button button-outline" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
-    </div>
+    <dl class="contact-details">
+      <div>
+        <dt>WhatsApp</dt>
+        <dd><a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">{{ whatsapp_number }}</a></dd>
+      </div>
+      <div>
+        <dt>Email</dt>
+        <dd><a href="mailto:info@rightsolution.school">info@rightsolution.school</a></dd>
+      </div>
+      <div>
+        <dt>Institute Location</dt>
+        <dd>Umerkot, Sindh (classes held live online)</dd>
+      </div>
+      <div>
+        <dt>Accepted Fee Methods</dt>
+        <dd>Easypaisa, JazzCash, and bank transfer</dd>
+      </div>
+    </dl>
   </div>
 </section>
 

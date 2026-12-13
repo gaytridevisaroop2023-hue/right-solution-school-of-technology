@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14284b">
+  <meta name="theme-color" content="#163056">
   <meta name="description" content="Right Solution School of Technology in Umerkot teaches computer courses online: office software, programming, web, and design, with live classes and recordings.">
   <title>{% block title %}Right Solution School of Technology{% endblock %}</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='right-solution-logo.png') }}">
@@ -38,7 +38,7 @@
             <form action="{{ url_for('logout') }}" method="post">{{ csrf_field() }}<button class="button button-small button-outline" type="submit">Log out</button></form>
           {% else %}
             <a class="button button-small button-outline" href="{{ url_for('login') }}">Student Login</a>
-            <a class="button button-small" href="{{ url_for('register') }}">Enroll Now</a>
+            <a class="button button-small" href="{{ url_for('register') }}">Register</a>
           {% endif %}
         </div>
       </nav>
@@ -60,14 +60,14 @@
 
   <main id="main-content" tabindex="-1">{% block content %}{% endblock %}</main>
 
-  <footer class="site-footer" id="contact">
+  <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-brand-col">
         <a class="brand brand-light" href="{{ url_for('home') }}">
           <img class="brand-logo" src="{{ url_for('static', filename='right-solution-logo.png') }}" alt="Right Solution School logo" width="44" height="44" decoding="async" loading="lazy">
           <span class="brand-text">Right Solution <small>School of Technology</small></span>
         </a>
-        <p>Practical computer courses taught live online from Umerkot, Sindh. Attend scheduled sessions, replay class recordings, and keep all notes in your student account.</p>
+        <p>Practical computer courses taught live online from Umerkot, Sindh. Attend scheduled classes, review recordings, and keep all study materials in your student account.</p>
       </div>
       <div class="footer-col">
         <strong>Explore</strong>
@@ -86,11 +86,11 @@
         {% endif %}
       </div>
       <div class="footer-col">
-        <strong>Admissions &amp; Contact</strong>
+        <strong>Contact</strong>
         <a href="mailto:info@rightsolution.school">info@rightsolution.school</a>
         <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">WhatsApp: {{ whatsapp_number }}</a>
-        <span>Umerkot, Sindh · Live online classes</span>
-        <span>Fee via Easypaisa, JazzCash, or bank transfer</span>
+        <span>Umerkot, Sindh &middot; Live online classes</span>
+        <span>Easypaisa, JazzCash, and bank transfer</span>
       </div>
     </div>
     <div class="footer-bottom">

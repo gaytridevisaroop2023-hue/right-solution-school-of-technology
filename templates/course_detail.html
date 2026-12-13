@@ -29,26 +29,11 @@
         <p class="kicker" style="margin-bottom:4px;">Course Tuition Fee</p>
         <div class="course-price-tag">PKR {{ "{:,}".format(course["fee"]) }}</div>
         <ul class="course-enroll-list">
-          <li>
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6.5"/></svg>
-            <span>Live interactive classes ({{ live_count }} scheduled)</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6.5"/></svg>
-            <span>Recorded video lectures ({{ stats["lectures"] or 0 }} uploaded)</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6.5"/></svg>
-            <span>Downloadable PDF notes ({{ stats["notes"] or 0 }} resources)</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6.5"/></svg>
-            <span>Practical assignments ({{ stats["assignments"] or 0 }} tasks)</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6.5"/></svg>
-            <span>Verified completion certificate</span>
-          </li>
+          <li>Live interactive classes ({{ live_count }} scheduled)</li>
+          <li>Recorded video lectures ({{ stats["lectures"] or 0 }} uploaded)</li>
+          <li>Downloadable PDF notes ({{ stats["notes"] or 0 }} resources)</li>
+          <li>Practical assignments ({{ stats["assignments"] or 0 }} tasks)</li>
+          <li>Verified completion certificate</li>
         </ul>
 
         {% if current_user and current_user["role"] == "student" %}
@@ -86,10 +71,7 @@
       {% if outcomes %}
         <ul class="outcomes-grid">
           {% for outcome in outcomes %}
-            <li>
-              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6.5"/></svg>
-              <span>{{ outcome }}</span>
-            </li>
+            <li>{{ outcome }}</li>
           {% endfor %}
         </ul>
       {% else %}
@@ -153,18 +135,9 @@
       <h2>Accepted Payment Methods</h2>
       <p style="font-size:14px;color:var(--muted);margin:0 0 12px;">After clicking Enroll, submit your payment receipt inside the Student Dashboard using:</p>
       <ul class="course-enroll-list" style="margin:0;">
-        <li>
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6.5"/></svg>
-          <span>Easypaisa</span>
-        </li>
-        <li>
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6.5"/></svg>
-          <span>JazzCash</span>
-        </li>
-        <li>
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="4 10.5 8 14.5 16 6.5"/></svg>
-          <span>Bank Transfer</span>
-        </li>
+        <li>Easypaisa</li>
+        <li>JazzCash</li>
+        <li>Bank Transfer</li>
       </ul>
       <a class="text-link" style="margin-top:14px;" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">Need admission help? WhatsApp {{ whatsapp_number }} &rarr;</a>
     </div>
